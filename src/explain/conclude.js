@@ -5,7 +5,7 @@ import { COMBO_NAMES } from '../cards/combos.js';
 import { FACTS, valueOf } from '../features/facts.js';
 import { groupData, groupWords } from './groups.js';
 import { WHERE } from '../verify/conclude.js';
-import { playOf } from '../verify/chain.js';
+import { playOf } from '../verify/play.js';
 
 const WHERE_NAMES = Object.freeze(['the hand plays it', 'the range never does this here', 'its row does not do this', 'other hands of its row do this']);
 const MADE_WORDS = Object.freeze({ halved: 'half as long', doubled: 'twice as long' });

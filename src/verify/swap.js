@@ -118,7 +118,7 @@ export function baselineAt(lab, node) {
 
 /** Holds `held` to `rows`, solves around them by the lab's recipe, reads the lab and lifts the lock. */
 export function heldReading(lab, plan, held, rows) {
-  lockRows(lab.run, plan.node, held, rows);
+  lockRows(lab, plan.node, held, rows);
   const reading = readingAt(resolve(lab), plan.node);
   unlockNode(lab.run, plan.node);
   lab.unsettled = true;

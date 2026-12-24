@@ -9,7 +9,7 @@ import { apartOf, strengthsOf } from './apart.js';
 import { exchangeOf } from './exchange.js';
 import { groupsApart } from './groups.js';
 import { rowSide } from './rowside.js';
-import { playOf } from './chain.js';
+import { playOf } from './play.js';
 import { sizeDrivers } from './sizes.js';
 
 /** A hand takes an action from this share of its play; a row or range uses it from IN_USE. */

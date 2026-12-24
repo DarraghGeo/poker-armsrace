@@ -11,10 +11,10 @@ import { playDistance } from '../explain/compare.js';
 import { sceneAt } from '../pipeline.js';
 import { readNode } from '../solve/node.js';
 import { rootRange, withVariant } from '../solve/variant.js';
-import { childOf, isDecision, pastDeals } from '../solve/walk.js';
+import { childOf, isDecision } from '../solve/walk.js';
 import { argmaxRow } from '../util/arrays.js';
 import { strengthsOf } from './apart.js';
-import { playOf } from './chain.js';
+import { playOf } from './play.js';
 
 /** A group is tested from this share of the other range; at most TESTED groups, heaviest first. */
 const WORTH = 0.003;
@@ -56,7 +56,7 @@ function grouped(scene, rank, plan) {
 
 /** How the other player answers action k: the view of their decision after it, or null. */
 function answerView(session, node, k, other) {
-  const child = pastDeals(session.tree, childOf(session.tree, node, k));
+  const child = childOf(session.tree, node, k);
   if (!isDecision(session.tree, child)) return null;
   const view = readNode(session, child);
   return view.player === other ? view : null;

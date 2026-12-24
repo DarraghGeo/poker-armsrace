@@ -4,7 +4,7 @@
 import { COMBOS } from '../constants.js';
 import { sceneAt } from '../pipeline.js';
 import { rootRange, withVariant } from '../solve/variant.js';
-import { playOf } from './chain.js';
+import { playOf } from './play.js';
 
 /** `halved`: the row at half its weight. `doubled`: every other row at half, which is the same range with the row twice as long. */
 const CHANGES = Object.freeze(['halved', 'doubled']);

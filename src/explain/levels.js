@@ -2,7 +2,7 @@
 // the whole range plays there, how the hand's row plays, and how the hand plays inside its row.
 // The range sets how often and how big; the row takes its share; the hands fill the row's share.
 import { BAR_NAMES, COMBOS } from '../constants.js';
-import { awayFrom, playOf } from '../verify/chain.js';
+import { awayFrom, playOf } from '../verify/play.js';
 
 export const SITUATION_NAMES = Object.freeze(['acting first', 'after a check', 'facing a bet or a raise']);
 const OOP = 0;

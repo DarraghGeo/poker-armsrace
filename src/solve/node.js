@@ -38,27 +38,45 @@ function potAt(session, node) {
 function fillAction(session, view, k, scale) {
   const { solver } = session.run;
   const child = childOf(session.tree, view.node, k);
-  const raw = solver.valuesAt(child, 0, view.player, view.reach[view.player], view.reach[1 - view.player], null, 0);
+  const raw = solver.valuesAt(child, session.boardIndex, view.player, view.reach[view.player], view.reach[1 - view.player], null, 0);
   for (let h = 0; h < COMBOS; h++) {
     const known = view.reach[view.player][h] > 0 && view.mass[h] > 0;
     view.values[h * view.n + k] = known ? raw[h] / view.mass[h] * scale : NaN;
   }
 }
 
-/** The node's columns. `session` must be settled and `node` a decision. */
-export function readNode(session, node) {
-  const { solution, run } = session;
-  const strategy = solution.strategyAt(node, 0);
-  const player = strategy.player;
+/** A stored board's column (`width` values per combo) as the real board's hands hold it. */
+function toReal(map, column, width = 1) {
+  if (!map) return column;
+  const out = new column.constructor(COMBOS * width);
+  for (let h = 0; h < COMBOS; h++) {
+    if (map[h] >= COMBOS) continue;
+    for (let k = 0; k < width; k++) out[h * width + k] = column[map[h] * width + k];
+  }
+  return out;
+}
+
+/** The node's columns as the solver stores them for the session's board. */
+function storedView(session, node) {
+  const { solution, run, boardIndex } = session;
+  const strategy = solution.strategyAt(node, boardIndex);
   const n = strategy.actions.length;
-  const reach = [solution.reachAt(node, 0, 0), solution.reachAt(node, 0, 1)];
-  const view = { node, player, n, actions: strategy.actions, reach, probs: probsByCombo(strategy) };
-  view.mass = unblockedMass(reach[1 - player]);
+  const reach = [solution.reachAt(node, boardIndex, 0), solution.reachAt(node, boardIndex, 1)];
+  const view = { node, player: strategy.player, n, actions: strategy.actions, reach, probs: probsByCombo(strategy) };
+  view.mass = unblockedMass(reach[1 - view.player]);
   view.pot = potAt(session, node);
   view.values = new Float32Array(COMBOS * n);
-  const scale = 100 / (run.solver.ctx.runoutWeight[0] * view.pot);
+  const scale = 100 / (run.solver.ctx.runoutWeight[session.round] * view.pot);
   for (let k = 0; k < n; k++) fillAction(session, view, k, scale);
   return view;
+}
+
+/** The node's columns by real combo. `session` must be settled and `node` a decision. */
+export function readNode(session, node) {
+  const view = storedView(session, node);
+  const map = session.comboMap;
+  if (!map) return view;
+  return { ...view, reach: view.reach.map((r) => toReal(map, r)), mass: toReal(map, view.mass), probs: toReal(map, view.probs, view.n), values: toReal(map, view.values, view.n) };
 }
 
 /** A player's reach-weighted mean of a per-hand column, skipping hands with no value. */

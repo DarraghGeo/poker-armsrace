@@ -4,9 +4,10 @@
 /** Whether a run can hold locks (poker-flopsolve 0.5.0 and later). */
 export const canLock = (run) => typeof run?.lock === 'function';
 
-/** Holds `combos` at `node` to the rows of `probs` (one row of action shares per combo), every other hand left free. */
-export function lockRows(run, node, combos, probs) {
-  run.lock({ node, strategy: { combos, probs } });
+/** In a lab session, on its board: holds `combos` at `node` to the rows of `probs` (one row of action shares per combo), every other hand left free. */
+export function lockRows(lab, node, combos, probs) {
+  const board = lab.dealt.length ? { board: Array.from(lab.cards) } : {};
+  lab.run.lock({ node, ...board, strategy: { combos, probs } });
 }
 
 /** One row per combo, all of it on `action`. */
