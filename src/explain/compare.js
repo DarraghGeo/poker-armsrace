@@ -2,7 +2,7 @@
 // the hands most like it that play differently, with the facts on which they differ. A hand that
 // differs on no fact yet plays differently is listed too: nothing visible separates the two.
 import { COMBOS } from '../constants.js';
-import { FACTS, differingFacts, valueOf } from './facts.js';
+import { FACTS, differingFacts, valueOf } from '../features/facts.js';
 
 /** Two hands play alike within this much of their play, and differently beyond DIFFERENT (0 to 1). */
 const ALIKE = 0.2;

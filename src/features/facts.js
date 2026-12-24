@@ -2,11 +2,11 @@
 // scene column that holds each combo's value. Adding a fact is adding an entry; nothing else changes.
 // A value of NO_FACT means the fact does not apply to that hand.
 import { BAR_NAMES, PLACE_NAMES } from '../constants.js';
-import { BLOCK_NAMES } from '../features/blockers.js';
-import { STANDING_BANDS } from '../features/equity.js';
-import { BACKDOOR_NAMES, DRAW_NAMES, OVERCARD_NAMES, SUIT_CARD_NAMES } from '../features/held.js';
-import { KICKER_NAMES, NO_FACT } from '../features/kicker.js';
-import { MISSED_NAMES } from '../features/missed.js';
+import { BLOCK_NAMES } from './blockers.js';
+import { STANDING_BANDS } from './equity.js';
+import { BACKDOOR_NAMES, DRAW_NAMES, OVERCARD_NAMES, SUIT_CARD_NAMES } from './held.js';
+import { KICKER_NAMES, NO_FACT } from './kicker.js';
+import { MISSED_NAMES } from './missed.js';
 
 /** poker-rangeman's hand classes in plain words, in its order. */
 const KIND_NAMES = Object.freeze([

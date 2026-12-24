@@ -78,3 +78,16 @@ test('ranges are described as the chart shows them', () => {
   assert.ok(ranges.acting.missedDraws > 0);
   assert.equal(facts.missedDraw, 'missed straight draw');
 });
+
+test('reasons are table facts, and the rule is checked against its hands', () => {
+  const explainer = createExplainer(RIVER);
+  const result = explainer.explain('KhJh', ['check']);
+  explainer.close();
+  for (const reason of result.reasons) {
+    assert.equal(result.facts[reason.fact], reason.value);
+    assert.ok(['decides', 'leans'].includes(reason.strength));
+  }
+  assert.ok(result.rule.hands.includes('KhJh'));
+  assert.ok(result.rule.fits >= 0 && result.rule.fits <= 1);
+  assert.ok(result.rule.action in result.play);
+});

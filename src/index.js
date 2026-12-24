@@ -15,7 +15,7 @@ export { placesOf } from './features/place.js';
 export { ruleOfTwoAndFour, tableOuts } from './features/draws.js';
 export { DEFAULT_STAGES, STOP, runStages, sceneAt } from './pipeline.js';
 export { canLock } from './solve/lock.js';
-export { FACTS } from './explain/facts.js';
+export { FACTS } from './features/facts.js';
 
 function explainIn(session, hand, line, stages) {
   const node = nodeAt(session.solution, line);

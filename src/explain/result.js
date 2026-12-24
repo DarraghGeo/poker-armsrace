@@ -3,8 +3,9 @@
 import { BAR_NAMES } from '../constants.js';
 import { COMBO_NAMES } from '../cards/combos.js';
 import { tableOuts } from '../features/draws.js';
+import { DECIDES, chainOf } from '../verify/chain.js';
 import { compare } from './compare.js';
-import { factsOf, valueOf } from './facts.js';
+import { factsOf, valueOf } from '../features/facts.js';
 
 function playOf(view, hand) {
   const play = {};
@@ -37,6 +38,25 @@ function compareWords(scene, hand) {
   };
 }
 
+/** One step of the chain in words: the fact, the hand's value, how firmly it sorts, and which way it pushes. */
+function reasonOf(scene, hand, step, actionName) {
+  return {
+    fact: step.item.key,
+    value: valueOf(scene, step.item, hand),
+    strength: step.share >= DECIDES ? 'decides' : 'leans',
+    pushes: step.lift >= 0 ? `toward ${actionName}` : `away from ${actionName}`
+  };
+}
+
+/** The chain in words: the reasons, the hands the rule ends on, and how well the rule fits them. */
+function chainWords(scene, hand) {
+  const chain = chainOf(scene, hand);
+  const actionName = scene.view.actions[chain.action];
+  const reasons = chain.steps.map((step) => reasonOf(scene, hand, step, actionName));
+  const onTheCut = Math.abs(chain.edge) <= scene.floor;
+  return { reasons, rule: { action: actionName, hands: chain.group.map((h) => COMBO_NAMES[h]), fits: chain.fit, onTheCut } };
+}
+
 /** A range's shape in words: each bar's share by name, and the share holding a missed draw. */
 function shapeWords(shape) {
   const bars = Object.fromEntries(BAR_NAMES.map((name, i) => [name, shape.bars[i]]));
@@ -50,5 +70,6 @@ export function resultOf(scene, hand) {
   const { view } = scene;
   if (!(view.reach[view.player][hand] > 0)) return { hand: COMBO_NAMES[hand], inRange: false };
   const facts = { ...factsOf(scene, hand), outs: tableOuts(scene.board.flags, hand) };
-  return { hand: COMBO_NAMES[hand], inRange: true, play: playOf(view, hand), facts, ranges: rangesWords(scene.ranges), compare: compareWords(scene, hand), reasons: [], audit: auditOf(scene, hand) };
+  const words = { play: playOf(view, hand), facts, ranges: rangesWords(scene.ranges), compare: compareWords(scene, hand) };
+  return { hand: COMBO_NAMES[hand], inRange: true, ...words, ...chainWords(scene, hand), audit: auditOf(scene, hand) };
 }
