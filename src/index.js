@@ -1,10 +1,12 @@
 // poker-armsrace: why a GTO solution plays a hand the way it does, in terms a player can see at the table.
 import { comboOf } from './cards/combos.js';
 import { resultOf } from './explain/result.js';
+import { swapWords } from './explain/swap.js';
 import { sceneAt } from './pipeline.js';
 import { adoptRun, closeSession, openSession, settle } from './solve/session.js';
 import { isDecision, nodeAt } from './solve/walk.js';
 import { normalizeSpot } from './spot/normalize.js';
+import { swapOf } from './verify/swap.js';
 
 export { BAR, BAR_NAMES, PLACE, STANDING } from './constants.js';
 export { COMBO_NAMES, comboOf } from './cards/combos.js';
@@ -17,11 +19,21 @@ export { DEFAULT_STAGES, STOP, runStages, sceneAt } from './pipeline.js';
 export { canLock } from './solve/lock.js';
 export { FACTS } from './features/facts.js';
 
-function explainIn(session, hand, line, stages) {
+const comboId = (hand) => (typeof hand === 'number' ? hand : comboOf(hand));
+
+function decisionAt(session, line) {
   const node = nodeAt(session.solution, line);
   if (!isDecision(session.tree, node)) throw new RangeError('the line does not end at a decision');
-  const combo = typeof hand === 'number' ? hand : comboOf(hand);
-  return resultOf(sceneAt(session, node, stages), combo);
+  return node;
+}
+
+function explainIn(session, hand, line, stages) {
+  return resultOf(sceneAt(session, decisionAt(session, line), stages), comboId(hand));
+}
+
+/** The swap test for a hand: re-solves in the session's lab run, so it costs solves, not lookups. */
+function swapIn(session, hand, line, stop) {
+  return swapWords(swapOf(session, decisionAt(session, line), comboId(hand), stop), comboId(hand));
 }
 
 /** The session for a source: an existing run is adopted as it is; a spot is solved. */
@@ -33,13 +45,14 @@ function sessionFor(source, options) {
 /**
  * Answers for many hands and lines of one spot (after `await ready()`). source: { run }, a
  * poker-flopsolve run the caller has solved, or a spot { board, pot, stack, oop, ip, betting } to
- * solve here. options: { stop, solve, stages }. Returns { explain(hand, line), session, close() }.
+ * solve here. options: { stop, labStop, solve, stages }. Returns { explain(hand, line), swap(hand, line), session, close() }.
  */
 export function createExplainer(source, options = {}) {
   const session = sessionFor(source, options);
   return {
     session,
     explain: (hand, line = []) => explainIn(session, hand, line, options.stages),
+    swap: (hand, line = []) => swapIn(session, hand, line, options.labStop),
     close: () => closeSession(session)
   };
 }

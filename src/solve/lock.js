@@ -1,14 +1,16 @@
-// Node locking: fixing a player's play at a node and solving the rest. poker-flopsolve does not
-// expose this yet; it is being added there. Everything that needs a lock goes through this module,
-// so only this file changes when it lands.
+// Node locking: holding some hands at a decision to a fixed play while the rest of the tree is
+// solved around them. The only module that calls poker-flopsolve's lock and unlock.
 
-/** Whether the installed solver can lock a node. */
-export const canLock = () => false;
+/** Whether a run can hold locks (poker-flopsolve 0.5.0 and later). */
+export const canLock = (run) => typeof run?.lock === 'function';
 
-/**
- * Fixes `player`'s play at `node` to `probs` (COMBOS × actions) and re-solves.
- * Not available until poker-flopsolve exposes node locking.
- */
-export function lockNode() {
-  throw new Error('node locking is not available in the installed poker-flopsolve');
+/** Holds `combos` at `node` to `action` (an action index), every other hand left free. */
+export function lockHands(run, node, combos, action) {
+  const n = run.snapshot().strategyAt(node, 0).actions.length;
+  const probs = new Float32Array(combos.length * n);
+  for (let i = 0; i < combos.length; i++) probs[i * n + action] = 1;
+  run.lock({ node, strategy: { combos, probs } });
 }
+
+/** Lifts every lock at `node`. */
+export const unlockNode = (run, node) => run.unlock(node);

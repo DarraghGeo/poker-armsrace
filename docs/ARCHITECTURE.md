@@ -82,12 +82,22 @@ Enforced by `npm run lint` (`eslint.config.js`):
 
 Also: one job per file, shared logic in one place, and every tunable number a named constant with a comment.
 
+## The swap test
+
+`explainer.swap(hand, line)` asks whether a hand is needed for the action it takes. It runs in the session's
+lab: a second run of the same spot with room for locks, so the run being read is never disturbed. The hand is
+held to its other action and the rest is solved around it; then the same for all its twins (the hands that
+match it on every fact). Each trial reports who took the action over, what those hands share with the hand,
+and one of four verdicts: interchangeable, replaceable at a cost, needed, unclear.
+
+Lab solves stop on `LAB_STOP`, which is far tighter than a solve that is only read: a single hand's value
+settles much later than the range's exploitability. On a wide river spot the results were unstable at 300
+iterations and steady from about 2000.
+
 ## Not built yet
 
-- The value breakdown, blocker measures and matched pairs (`docs/RESEARCH.md`, section 4).
-- Node locking: `src/solve/lock.js` is a placeholder until `poker-flopsolve` exposes it.
+- The value breakdown and matched pairs (`docs/RESEARCH.md`, section 4).
 - Turn and flop boards: nodes are read on the first stored board only, which is correct for river spots.
-- Reasons: `reasons` is always empty. Choosing which facts are the reasons needs the tests in
-  `docs/RESEARCH.md`.
-- The comparison is by observed play only. Whether hands that play alike are truly interchangeable needs node
-  locking.
+- The swap test is too slow for wide turn and flop spots as it stands (each trial is a full re-solve).
+- `explain` and `swap` are separate: the reasons chain does not yet use the swap test's verdicts.
+- The chain is recomputed per hand; hands of one bar share most of that work and it should be cached.

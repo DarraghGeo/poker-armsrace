@@ -23,7 +23,7 @@
   "dependencies": {
     "poker-bitvaljs": "^1.13.0",
     "poker-extval": "^6.1.0",
-    "poker-flopsolve": "^0.5.0-beta.6",
+    "poker-flopsolve": "^0.5.0",
     "poker-rangeman": "^4.1.0"
   },
   "devDependencies": {

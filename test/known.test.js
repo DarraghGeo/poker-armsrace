@@ -43,3 +43,16 @@ test('bluffs are about half the value bets, and the caller calls about half', ()
   assert.equal(caller.audit.standing, STANDING.INDIFFERENT);
   assert.equal(caller.rule.onTheCut, true);
 });
+
+test('swap test: the best hand is needed; one bluff is interchangeable with its twins, all of them are not', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const value = explainer.swap('AhAd');
+  const bluff = explainer.swap('QhJd');
+  explainer.close();
+  assert.equal(value.alone.verdict, 'needed');
+  assert.ok(value.alone.audit.cost < -10);
+  assert.equal(bluff.alone.verdict, 'interchangeable');
+  assert.ok(bluff.alone.takers.every((name) => /^Q.J.$/.test(name)));
+  assert.equal(bluff.alone.shared.bar, 'Air');
+  assert.equal(bluff.twins.verdict, 'needed');
+});
