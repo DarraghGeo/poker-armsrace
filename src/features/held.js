@@ -1,6 +1,6 @@
 // What a hand's own cards are against the board: overcards, draws, backdoors, and a card of the
 // suit on a flush board. Draws and backdoors are poker-extval's flags, read into one value each.
-import { COMBOS } from '../constants.js';
+import { BAR, COMBOS } from '../constants.js';
 import { cardA, cardB, liveCombos, rankOf, suitOf } from '../cards/combos.js';
 import { FLAGS, has } from './flags.js';
 import { NO_FACT } from './kicker.js';
@@ -8,6 +8,7 @@ import { NO_FACT } from './kicker.js';
 export const OVERCARD_NAMES = Object.freeze(['no overcard', 'one overcard', 'two overcards']);
 export const DRAW_NAMES = Object.freeze(['flush draw and straight draw', 'nut flush draw', 'flush draw', 'open-ended straight draw', 'gutshot', 'no draw']);
 export const BACKDOOR_NAMES = Object.freeze(['both backdoors', 'backdoor flush draw', 'backdoor straight draw', 'no backdoor']);
+export const HIGH_CARD_NAMES = Object.freeze(['ace high', 'king high', 'queen high or lower']);
 export const SUIT_CARD_NAMES = Object.freeze(['nut card of the suit', 'a card of the suit', 'no card of the suit']);
 
 /** The first flag of `order` a combo has, as its index; `order.length` where it has none. */
@@ -75,4 +76,19 @@ export function suitCardsOf(cards) {
   if (suit < 0) return new Uint8Array(COMBOS).fill(NO_FACT);
   const nut = nutRank(cards, suit);
   return column(cards, (h) => suitCardOf(cardA(h), cardB(h), suit, nut));
+}
+
+const ACE = 12;
+
+/** 0 ace high, 1 king high, 2 lower, by the hand's higher card. */
+const highCardOf = (a, b) => Math.min(2, ACE - Math.max(rankOf(a), rankOf(b)));
+
+/** The high card of hands in the Air bar; NO_FACT for the rest. */
+export function highCardsOf(cards, bars) {
+  return column(cards, (h) => (bars[h] === BAR.AIR ? highCardOf(cardA(h), cardB(h)) : NO_FACT));
+}
+
+/** The made-hand kind (a class index) of hands above the Air bar; NO_FACT for Air, whose draws and high card say it. */
+export function kindsOf(cards, kinds) {
+  return column(cards, (h) => (kinds.bars[h] === BAR.AIR ? NO_FACT : kinds.classes[h]));
 }

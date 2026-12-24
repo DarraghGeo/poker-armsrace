@@ -1,0 +1,45 @@
+// A river spot with a textbook answer: one player holds only the best hand or nothing, the other
+// only hands that beat nothing but a bluff. With one pot-sized bet and no raise, the best hand must
+// bet, the bluffs must be about half as many as the value bets, and the caller must call about half.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { STANDING, createExplainer, ready } from '../src/index.js';
+
+await ready();
+
+const POLAR = {
+  board: 'Kd8c5h3s2d', pot: 10, stack: 10,
+  oop: 'AA,QJ', ip: 'KT',
+  betting: { betSizes: [[1]], maxRaises: 1, allowAllIn: false }
+};
+
+const betShare = (result) => 1 - result.play.check;
+
+test('the best hand is forced to bet and the bluffs are on the cut', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const value = explainer.explain('AhAd');
+  const bluff = explainer.explain('QhJd');
+  explainer.close();
+  assert.equal(value.facts.bar, 'Overpair');
+  assert.ok(betShare(value) > 0.98);
+  assert.equal(value.audit.standing, STANDING.FORCED);
+  assert.equal(bluff.facts.bar, 'Air');
+  assert.equal(bluff.audit.standing, STANDING.INDIFFERENT);
+  assert.equal(bluff.rule.onTheCut, true);
+});
+
+test('bluffs are about half the value bets, and the caller calls about half', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const scene = explainer.explain('AhAd') && [...explainer.session.scenes.values()][0];
+  const reach = scene.view.reach[scene.view.player];
+  const bets = [0, 0];
+  for (let h = 0; h < 1326; h++) {
+    if (!(reach[h] > 0)) continue;
+    bets[scene.board.bars[h] === 5 ? 1 : 0] += reach[h] * (1 - scene.view.probs[h * scene.view.n]);
+  }
+  const caller = explainer.explain('KhTh', [scene.view.actions[1]]);
+  explainer.close();
+  assert.ok(Math.abs(bets[1] / bets[0] - 0.5) < 0.12, `bluff to value ${bets[1] / bets[0]}`);
+  assert.equal(caller.audit.standing, STANDING.INDIFFERENT);
+  assert.equal(caller.rule.onTheCut, true);
+});

@@ -4,7 +4,7 @@
 import { BAR_NAMES, PLACE_NAMES } from '../constants.js';
 import { BLOCK_NAMES } from './blockers.js';
 import { STANDING_BANDS } from './equity.js';
-import { BACKDOOR_NAMES, DRAW_NAMES, OVERCARD_NAMES, SUIT_CARD_NAMES } from './held.js';
+import { BACKDOOR_NAMES, DRAW_NAMES, HIGH_CARD_NAMES, OVERCARD_NAMES, SUIT_CARD_NAMES } from './held.js';
 import { KICKER_NAMES, NO_FACT } from './kicker.js';
 import { MISSED_NAMES } from './missed.js';
 
@@ -20,7 +20,8 @@ const fact = (key, names, column) => Object.freeze({ key, names, column });
 
 export const FACTS = Object.freeze([
   fact('bar', BAR_NAMES, (s) => s.board.bars),
-  fact('kind', KIND_NAMES, (s) => s.board.classes),
+  fact('kind', KIND_NAMES, (s) => s.board.kind),
+  fact('highCard', HIGH_CARD_NAMES, (s) => s.board.highCard),
   fact('kicker', KICKER_NAMES, (s) => s.board.kicker),
   fact('overcards', OVERCARD_NAMES, (s) => s.board.overcards),
   fact('draw', DRAW_NAMES, (s) => s.board.draw),

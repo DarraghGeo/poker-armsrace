@@ -42,7 +42,7 @@ function equityStage(scene) {
 function gapStage(scene) {
   scene.gaps = gapsOf(scene.view);
   scene.regret = regretOf(scene.view, scene.gaps);
-  scene.floor = noiseFloor(scene.view, scene.regret);
+  scene.floor = noiseFloor(scene.view, scene.gaps);
   scene.standing = standingsOf(scene.view, scene.gaps, scene.floor);
 }
 

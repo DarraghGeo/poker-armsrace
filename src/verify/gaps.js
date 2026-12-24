@@ -2,10 +2,15 @@
 // less that action's value. Gaps under the solve's own error mean the hand does not care, and its
 // frequencies are the solver's pick, not something to explain. Internal: never shown to a reader.
 import { COMBOS, STANDING } from '../constants.js';
-import { weightedMean } from '../util/arrays.js';
 
-/** Gaps are trusted only above this multiple of the node's mean regret, and never below MIN_FLOOR (% of pot). */
-const FLOOR_FACTOR = 3;
+/**
+ * At an exact solution an action a hand plays has no gap, so the gaps on played actions measure the
+ * solve's error. The floor is FLOOR_FACTOR times their QUANTILE (by weight), and never below
+ * MIN_FLOOR (% of pot). An action counts as played from PLAYED of the hand's play.
+ */
+const FLOOR_FACTOR = 1.5;
+const QUANTILE = 0.9;
+const PLAYED = 0.05;
 const MIN_FLOOR = 0.05;
 /** A gap this many floors wide is clear. */
 const CLEAR = 2;
@@ -38,10 +43,33 @@ export function regretOf(view, gaps) {
   return regret;
 }
 
+/** Every played action's { gap, weight } at the node. */
+function playedGaps(view, gaps) {
+  const reach = view.reach[view.player];
+  const played = [];
+  for (let i = 0; i < gaps.length; i++) {
+    const weight = reach[(i / view.n) | 0] * view.probs[i];
+    if (view.probs[i] >= PLAYED && weight > 0 && Number.isFinite(gaps[i])) played.push({ gap: gaps[i], weight });
+  }
+  return played;
+}
+
+/** The gap below which `share` of the weight lies. */
+function quantileOf(items, share) {
+  items.sort((x, y) => x.gap - y.gap);
+  let total = 0;
+  for (const item of items) total += item.weight;
+  let seen = 0;
+  for (const item of items) {
+    seen += item.weight;
+    if (seen >= share * total) return item.gap;
+  }
+  return 0;
+}
+
 /** The node's noise floor in % of pot: gaps below it cannot be told from zero. */
-export function noiseFloor(view, regret) {
-  const mean = weightedMean(view.reach[view.player], regret);
-  return Math.max(MIN_FLOOR, FLOOR_FACTOR * (Number.isFinite(mean) ? mean : 0));
+export function noiseFloor(view, gaps) {
+  return Math.max(MIN_FLOOR, FLOOR_FACTOR * quantileOf(playedGaps(view, gaps), QUANTILE));
 }
 
 /** The smallest gap among a hand's other actions, taking its best action out. */

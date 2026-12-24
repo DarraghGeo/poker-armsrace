@@ -1,17 +1,5 @@
 // Small typed-array helpers shared by the stages. All loops are flat and allocation-free where possible.
 
-/** Σ weight[i] × value[i] / Σ weight[i], skipping non-finite values; NaN where nothing counts. */
-export function weightedMean(weight, value) {
-  let sum = 0;
-  let mass = 0;
-  for (let i = 0; i < weight.length; i++) {
-    if (!(weight[i] > 0) || !Number.isFinite(value[i])) continue;
-    sum += weight[i] * value[i];
-    mass += weight[i];
-  }
-  return mass > 0 ? sum / mass : NaN;
-}
-
 /** The index of a row's largest entry: row `row` of a `width`-wide table. */
 export function argmaxRow(table, row, width) {
   const base = row * width;

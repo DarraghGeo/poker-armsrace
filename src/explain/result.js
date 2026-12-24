@@ -38,13 +38,17 @@ function compareWords(scene, hand) {
   };
 }
 
-/** One step of the chain in words: the fact, the hand's value, how firmly it sorts, and which way it pushes. */
-function reasonOf(scene, hand, step, actionName) {
+/**
+ * One step of the chain in words: the fact, the hand's value, and how firmly the fact sorts the
+ * hands. `role` is 'because' where the value makes the action more attractive than for the rest,
+ * and 'despite' where it makes it less attractive and the hand takes the action anyway.
+ */
+function reasonOf(scene, hand, step) {
   return {
     fact: step.item.key,
     value: valueOf(scene, step.item, hand),
     strength: step.share >= DECIDES ? 'decides' : 'leans',
-    pushes: step.lift >= 0 ? `toward ${actionName}` : `away from ${actionName}`
+    role: step.lift >= 0 ? 'because' : 'despite'
   };
 }
 
@@ -52,7 +56,7 @@ function reasonOf(scene, hand, step, actionName) {
 function chainWords(scene, hand) {
   const chain = chainOf(scene, hand);
   const actionName = scene.view.actions[chain.action];
-  const reasons = chain.steps.map((step) => reasonOf(scene, hand, step, actionName));
+  const reasons = chain.steps.map((step) => reasonOf(scene, hand, step));
   const onTheCut = Math.abs(chain.edge) <= scene.floor;
   return { reasons, rule: { action: actionName, hands: chain.group.map((h) => COMBO_NAMES[h]), fits: chain.fit, onTheCut } };
 }

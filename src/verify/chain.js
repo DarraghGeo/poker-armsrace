@@ -14,6 +14,8 @@ const WORTH = 0.2;
 /** At or above this share a fact decides; below, it leans. */
 export const DECIDES = 0.5;
 const DEPTH = 4;
+/** A step is taken only if at least this many hands share the hand's value, so a rule never rests on a handful. */
+const GROUP_MIN = 6;
 
 function barMembers(scene, hand) {
   const { bars } = scene.board;
@@ -23,12 +25,20 @@ function barMembers(scene, hand) {
   return ids;
 }
 
+/** How many hands of the group share the hand's value of a column. */
+function sharing(ids, column, hand) {
+  let count = 0;
+  for (const h of ids) if (column[h] === column[hand]) count++;
+  return count;
+}
+
 /** The unused fact that best sorts the group, with its sorting; null where none is worth adding. */
 function bestFact(scene, state, hand) {
   let best = null;
   for (const item of FACTS) {
     const column = item.column(scene);
     if (state.used.has(item.key) || column[hand] === NO_FACT) continue;
+    if (sharing(state.ids, column, hand) < GROUP_MIN) continue;
     const sorting = sortingOf(state.ids, column, state.data);
     if (sorting.share >= WORTH && (!best || sorting.share > best.sorting.share)) best = { item, sorting };
   }

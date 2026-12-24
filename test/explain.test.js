@@ -86,8 +86,10 @@ test('reasons are table facts, and the rule is checked against its hands', () =>
   for (const reason of result.reasons) {
     assert.equal(result.facts[reason.fact], reason.value);
     assert.ok(['decides', 'leans'].includes(reason.strength));
+    assert.ok(['because', 'despite'].includes(reason.role));
   }
   assert.ok(result.rule.hands.includes('KhJh'));
+  assert.ok(result.rule.hands.length >= 6);
   assert.ok(result.rule.fits >= 0 && result.rule.fits <= 1);
   assert.ok(result.rule.action in result.play);
 });
