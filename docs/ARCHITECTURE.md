@@ -180,3 +180,11 @@ into the engine: it finds where the action parts from the solve, changes the spo
 
 The lean readings taken from the guide (top, pairs, air) were removed; the range level now reports each row's
 share difference only.
+
+### Group by group
+
+For each compared pair, every hand of the other range that treats the two differently is grouped by how (which
+of the two blocks it; which of the two it beats) and by what it is (kind, or high card for no pair, and missed
+draw), with the group's answer to the action read from the solve. Each group is removed and the spot solved
+again. Where no single group brings the two hands together, groups are added, most telling first, until they
+do, and the set is then pruned of every group it closes the gap without. The words name the deciding set.

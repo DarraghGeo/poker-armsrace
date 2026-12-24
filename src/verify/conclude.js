@@ -5,6 +5,7 @@
 import { COMBOS } from '../constants.js';
 import { sceneAt } from '../pipeline.js';
 import { apartOf } from './apart.js';
+import { groupsApart } from './groups.js';
 import { playOf } from './chain.js';
 import { sizeDrivers } from './sizes.js';
 
@@ -66,10 +67,11 @@ function verdictOn(apart, way) {
 }
 
 /** The hand against each of the heaviest hands that take the action: { other, apart, verdicts }. */
-function comparisons(session, node, hand, doers) {
-  return doers.slice(0, COMPARED).map((other) => {
+function comparisons(session, node, plan) {
+  const { hand, k } = plan;
+  return plan.doers.slice(0, COMPARED).map((other) => {
     const apart = apartOf(session, node, hand, other);
-    return { other, apart, verdicts: Object.fromEntries(WAYS.map((way) => [way, verdictOn(apart, way)])) };
+    return { other, apart, verdicts: Object.fromEntries(WAYS.map((way) => [way, verdictOn(apart, way)])), detail: groupsApart(session, node, { x: hand, y: other }, k) };
   });
 }
 
@@ -98,7 +100,7 @@ export function concludeOf(session, node, hand, k) {
   const shares = { hand: view.probs[hand * view.n + k], row: playOf(view, row)[k], range: playOf(view, range)[k] };
   const where = whereOf(shares);
   const doers = where === WHERE.WITHIN_ROW ? doersOf(scene, row, k, hand) : [];
-  const compared = comparisons(session, node, hand, doers);
+  const compared = comparisons(session, node, { hand, doers, k });
   const found = where === WHERE.RANGE || where === WHERE.ROW ? bringers(session, node, k) : [];
   return { scene, k, shares, where, bringers: found, doers, compared, ways: waysFound(compared) };
 }

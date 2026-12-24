@@ -12,7 +12,7 @@ import { sceneAt } from '../pipeline.js';
 import { rootRange, withVariant } from '../solve/variant.js';
 
 /** Every hand's strength on a five-card board (higher wins); -1 where it holds a board card. */
-function strengthsOf(cards) {
+export function strengthsOf(cards) {
   const dead = new Set(cards);
   const out = new Int32Array(COMBOS).fill(-1);
   for (let h = 0; h < COMBOS; h++) {

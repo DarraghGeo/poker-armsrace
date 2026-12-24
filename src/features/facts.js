@@ -9,7 +9,7 @@ import { KICKER_NAMES, NO_FACT } from './kicker.js';
 import { MISSED_NAMES } from './missed.js';
 
 /** poker-rangeman's hand classes in plain words, in its order. */
-const KIND_NAMES = Object.freeze([
+export const KIND_NAMES = Object.freeze([
   'straight flush', 'four of a kind', 'full house', 'flush', 'straight', 'set', 'trips', 'two pair',
   'overpair', 'top pair', 'pocket pair below top pair', 'second pair', 'pocket pair below second pair', 'third pair',
   'pocket pair below third pair', 'fourth pair', 'pocket pair below fourth pair', 'bottom pair', 'underpair',
