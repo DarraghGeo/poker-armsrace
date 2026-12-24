@@ -3,29 +3,31 @@
 import { createRun, defineSpot } from 'poker-flopsolve';
 import { solverConfig } from '../spot/normalize.js';
 
-/** How a solve is stopped: iterations per reading, the most and the least iterations, and the exploitability (% of pot) to reach. */
-export const DEFAULT_STOP = Object.freeze({ chunk: 50, cap: 2000, targetPercent: 0.05, least: 0 });
-/**
- * How the lab's solves are stopped. Tighter than a solve that is only read, and never fewer than
- * `least` iterations: a hand's own value settles far later than the range's exploitability does.
- */
-export const LAB_STOP = Object.freeze({ chunk: 100, cap: 4000, targetPercent: 0.002, least: 2000 });
+/** How a solve is stopped: iterations per reading, the most iterations, and the exploitability (% of pot) to reach. */
+export const DEFAULT_STOP = Object.freeze({ chunk: 50, cap: 2000, targetPercent: 0.05 });
 
 /** Opens a run for a normalised spot. `solveOptions` go to poker-flopsolve's createRun. */
 export function openSession(spot, solveOptions = {}) {
   const defined = defineSpot(solverConfig(spot));
   const run = createRun(defined, solveOptions);
-  return sessionOf(run, true);
+  return sessionOf(run, true, solveOptions);
 }
 
-function sessionOf(run, owned) {
+/**
+ * `options` are the createRun options the run was made with. With the run's iteration count they are
+ * the session's recipe: how this solution was reached, and so how every re-solve in the lab is made.
+ */
+function sessionOf(run, owned, options = {}) {
   const defined = run.spot;
-  return { run, defined, owned, tree: defined.tree, cards: Uint8Array.from(defined.board), solution: null, iterations: 0, exploitability: NaN, scenes: new Map(), lab: null, baselines: new Map(), unsettled: false };
+  return { run, defined, owned, tree: defined.tree, cards: Uint8Array.from(defined.board), solution: null, iterations: 0, exploitability: NaN, scenes: new Map(), lab: null, baselines: new Map(), unsettled: false, options };
 }
 
-/** A session over a poker-flopsolve run the caller already solved. The caller keeps ownership of the run. */
-export function adoptRun(run) {
-  const session = sessionOf(run, false);
+/**
+ * A session over a poker-flopsolve run the caller already solved, with the createRun options it was
+ * made with. The caller keeps ownership of the run.
+ */
+export function adoptRun(run, options) {
+  const session = sessionOf(run, false, options);
   session.iterations = run.totalIterations;
   session.exploitability = run.exploitabilityPercent();
   session.solution = run.snapshot();
@@ -34,26 +36,38 @@ export function adoptRun(run) {
 
 /** Steps the run until it meets `stop`, then takes a snapshot to read from. Returns the session. */
 export function settle(session, stop = DEFAULT_STOP) {
-  const { chunk, cap, targetPercent, least } = { ...DEFAULT_STOP, ...stop };
+  const { chunk, cap, targetPercent } = { ...DEFAULT_STOP, ...stop };
   for (let done = 0; done < cap; done += chunk) {
     session.run.step(chunk);
     session.iterations += chunk;
     session.exploitability = session.run.exploitabilityPercent();
-    if (session.exploitability <= targetPercent && done + chunk >= least) break;
+    if (session.exploitability <= targetPercent) break;
   }
   session.solution = session.run.snapshot();
   session.scenes.clear();
   return session;
 }
 
+/** Solves a lab run on from where it stands by the recipe's iteration count, and reads it. */
+export function resolve(lab) {
+  lab.run.step(lab.iterations);
+  lab.exploitability = lab.run.exploitabilityPercent();
+  lab.solution = lab.run.snapshot();
+  lab.scenes.clear();
+  return lab;
+}
+
 /**
- * The session's lab: a second run of the same spot, with room for locks, where hypotheses are
- * tested so that the run being read is never disturbed. Solved on first use.
+ * The session's lab: a second run of the same spot, made and solved by the session's own recipe
+ * (the same options, the same number of iterations) with room for locks. Hypotheses are tested
+ * there, so the run being read is never disturbed, and at the precision of the solve being
+ * explained, not a finer one. Solved on first use. `iterations` overrides the recipe's count.
  */
-export function labOf(session, stop) {
+export function labOf(session, iterations = session.iterations) {
   if (session.lab) return session.lab;
-  const lab = sessionOf(createRun(session.defined, { locks: [] }), true);
-  session.lab = settle(lab, stop);
+  const lab = sessionOf(createRun(session.defined, { ...session.options, locks: [] }), true, session.options);
+  lab.iterations = iterations;
+  session.lab = resolve(lab);
   return session.lab;
 }
 

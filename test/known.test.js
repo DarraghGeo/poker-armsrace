@@ -3,6 +3,7 @@
 // bet, the bluffs must be about half as many as the value bets, and the caller must call about half.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRun, defineSpot } from 'poker-flopsolve';
 import { STANDING, createExplainer, ready } from '../src/index.js';
 
 await ready();
@@ -66,4 +67,18 @@ test('explain joins the swap test when asked', () => {
   assert.equal(plain.swap, undefined);
   assert.equal(joined.swap.alone.verdict, 'interchangeable');
   assert.deepEqual(joined.facts, plain.facts);
+});
+
+test('a passed run is explained and re-solved by its own recipe', () => {
+  const options = { algorithm: 'dcfr' };
+  const run = createRun(defineSpot({ ...POLAR, ...POLAR.betting, betting: undefined }), options);
+  run.step(400);
+  const explainer = createExplainer({ run, options });
+  const bluff = explainer.swap('QhJd');
+  assert.equal(explainer.session.lab.iterations, 400);
+  assert.equal(explainer.session.lab.run.totalIterations <= 400, true);
+  assert.equal(bluff.twins.verdict, 'needed');
+  assert.equal(run.locks.length, 0);
+  explainer.close();
+  run.close();
 });

@@ -98,14 +98,24 @@ range, so its noise is wide and its verdict often unclear; the twins' trial is m
 
 `explainer.explain(hand, line, { swap: true })` joins the test to the hand's result as `swap`.
 
-Lab solves stop on `LAB_STOP`, which is far tighter than a solve that is only read: a single hand's value
-settles much later than the range's exploitability. On a wide river spot the results were unstable at 300
-iterations and steady from about 2000.
+## The same solve as the one being explained
+
+The tool explains the solution it is handed, at that solution's precision, not a finer one. A session keeps a
+recipe: the `createRun` options the run was made with and how many iterations it ran. The caller passes them as
+`createExplainer({ run, options })`; for a spot solved here they are the solve's own. The lab is created with
+those options and solved for that many iterations, and so is every locked re-solve.
+
+Each trial makes two re-solves: a control, with the held hands locked to the play they already have, and the
+lock itself. The cost is the range's loss between the two, so both carry the same solve error. The noise is
+twice what the control moved from the unlocked solve, which measures how far this recipe moves when nothing is
+changed. A fast, coarse recipe therefore gives wide noise and more "unclear" verdicts, not false ones.
 
 ## Not built yet
 
 - The value breakdown and matched pairs (`docs/RESEARCH.md`, section 4).
 - Turn and flop boards: nodes are read on the first stored board only, which is correct for river spots.
-- The swap test is too slow for wide turn and flop spots as it stands (each trial is a full re-solve).
+- The swap test makes four re-solves of the caller's recipe per hand. Under the copilot's Lite recipe that is
+  about 0.3 s on a wide river and 15 to 25 s on a wide turn. A locked run could be picked up in far fewer
+  iterations than a new solve (the solver's docs measure about half), which is not used yet.
 - The reasons chain does not yet use the swap test's verdicts or takers.
 - The chain is recomputed per hand; hands of one bar share most of that work and it should be cached.

@@ -22,7 +22,7 @@ explainer.explain('KhJh', ['check']); // after a check
 explainer.close();
 
 // Or hand over a poker-flopsolve run you have already solved; it is read, never stepped or closed.
-createExplainer({ run }).explain('AhKh');
+createExplainer({ run, options }).explain('AhKh');
 ```
 
 ```bash

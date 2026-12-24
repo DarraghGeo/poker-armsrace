@@ -31,31 +31,31 @@ function decisionAt(session, line) {
 function explainIn(session, hand, line, options) {
   const result = resultOf(sceneAt(session, decisionAt(session, line), options.stages), comboId(hand));
   if (!options.swap || !result.inRange) return result;
-  return { ...result, swap: swapIn(session, hand, line, options.labStop) };
+  return { ...result, swap: swapIn(session, hand, line, options.labIterations) };
 }
 
 /** The swap test for a hand: re-solves in the session's lab run, so it costs solves, not lookups. */
-function swapIn(session, hand, line, stop) {
-  return swapWords(swapOf(session, decisionAt(session, line), comboId(hand), stop), comboId(hand));
+function swapIn(session, hand, line, iterations) {
+  return swapWords(swapOf(session, decisionAt(session, line), comboId(hand), iterations), comboId(hand));
 }
 
 /** The session for a source: an existing run is adopted as it is; a spot is solved. */
 function sessionFor(source, options) {
-  if (source.run) return adoptRun(source.run);
+  if (source.run) return adoptRun(source.run, source.options);
   return settle(openSession(normalizeSpot(source), options.solve), options.stop);
 }
 
 /**
- * Answers for many hands and lines of one spot (after `await ready()`). source: { run }, a
- * poker-flopsolve run the caller has solved, or a spot { board, pot, stack, oop, ip, betting } to
- * solve here. options: { stop, labStop, solve, stages }. Returns { explain(hand, line, { swap }), swap(hand, line), session, close() }.
+ * Answers for many hands and lines of one spot (after `await ready()`). source: { run, options }, a
+ * poker-flopsolve run the caller has solved and the createRun options it was made with, or a spot { board, pot, stack, oop, ip, betting } to
+ * solve here. options: { stop, labIterations, solve, stages }. Returns { explain(hand, line, { swap }), swap(hand, line), session, close() }.
  */
 export function createExplainer(source, options = {}) {
   const session = sessionFor(source, options);
   return {
     session,
     explain: (hand, line = [], more = {}) => explainIn(session, hand, line, { ...options, ...more }),
-    swap: (hand, line = []) => swapIn(session, hand, line, options.labStop),
+    swap: (hand, line = []) => swapIn(session, hand, line, options.labIterations),
     close: () => closeSession(session)
   };
 }
