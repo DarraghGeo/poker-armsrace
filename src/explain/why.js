@@ -35,17 +35,22 @@ function opening(levels, hand, play) {
 const NOTHING = Object.freeze(['It plays every action about as often as its row does, so nothing sets it apart here.']);
 
 /**
- * { hand, situation, play, labels, range, row, conclusion, words, detail } from a scene and its
- * conclusion ({ data, words, detail } or null). `labels` maps each solver label to its spoken form.
+ * { hand, situation, play, labels, range, row, properties, conclusion, words, detail } from a scene,
+ * the hand's property analysis ({ data, words }) and its conclusion against the hands that take
+ * the action ({ data, words, detail } or null). `words` tells the properties; `detail` adds the
+ * comparison with those hands. `labels` maps each solver label to its spoken form.
  */
-export function whyOf(scene, hand, conclusion) {
+export function whyOf(scene, hand, parts) {
+  const { properties, conclusion } = parts;
   const levels = levelsOf(scene, hand);
   const play = handPlay(scene, hand);
   const { pot, actions } = scene.view;
   const top = opening(levels, hand, play);
   const told = (lines) => [...top, ...lines].map(say(pot));
+  const rangeNever = conclusion && conclusion.data.where === 'the range never does this here' ? conclusion.words : [];
   return {
     hand: COMBO_NAMES[hand], situation: levels.situation, play, labels: Object.fromEntries(actions.map((label) => [label, spoken(label, pot)])),
-    range: levels.range, row: levels.row, conclusion: conclusion?.data ?? null, words: told(conclusion?.words ?? NOTHING), detail: told(conclusion?.detail ?? NOTHING)
+    range: levels.range, row: levels.row, properties: properties.data, conclusion: conclusion?.data ?? null,
+    words: told([...properties.words, ...rangeNever]), detail: told([...properties.words, ...(conclusion?.detail ?? NOTHING)])
   };
 }

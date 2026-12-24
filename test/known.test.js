@@ -158,3 +158,23 @@ test('a hand left out of compressed ranges is read through its stand-in', () => 
   explainer.close();
   run.close();
 });
+
+test('every property of the hand gets a tested verdict, and each variation is a real one-card change', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const why = explainer.why('QhJd', [], Object.keys(explainer.facts('QhJd').play)[1]);
+  explainer.close();
+  const { properties } = why.properties;
+  assert.equal(properties.length, 14);
+  const verdicts = ['a reason', 'not a reason', 'tied to other properties', 'cannot be changed by changing a card'];
+  assert.ok(properties.every((p) => verdicts.includes(p.verdict)));
+  const made = properties.find((p) => p.property === 'bar');
+  assert.ok(made.variations.length > 0, 'an air hand can be turned into a made hand by one card');
+  for (const v of properties.flatMap((p) => p.variations)) {
+    const same = [v.hand.slice(0, 2), v.hand.slice(2)].filter((card) => ['Qh', 'Jd'].includes(card)).length;
+    const ranks = v.hand[0] + v.hand[2];
+    assert.ok(same >= 1 || ranks === 'QJ' || ranks === 'JQ', `${v.hand} is one change from QhJd`);
+    assert.ok(Math.abs(Object.values(v.play).reduce((a, b) => a + b, 0) - 1) < 1e-4);
+  }
+  assert.ok(why.properties.measures.equity < 0.2);
+  assert.ok(why.words.some((line) => line.includes('Its cards block')));
+});

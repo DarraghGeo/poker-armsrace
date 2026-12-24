@@ -9,7 +9,9 @@ import { adoptRun, closeSession, onBoard, openSession, settle } from './solve/se
 import { isDecision, placeOf } from './solve/walk.js';
 import { normalizeSpot } from './spot/normalize.js';
 import { conclusionWords } from './explain/conclude.js';
+import { propertyWords } from './explain/properties.js';
 import { whyOf } from './explain/why.js';
+import { propertiesOf } from './verify/properties.js';
 import { concludeOf, contrastAction } from './verify/conclude.js';
 import { sizeDrivers } from './verify/sizes.js';
 import { swapOf } from './verify/swap.js';
@@ -72,7 +74,9 @@ function whyIn(session, hand, line, chosen) {
   const combo = heldAs(session, scene, comboId(hand));
   if (combo < 0) throw new RangeError('the hand is not in the acting range here');
   const k = actionIn(scene, combo, chosen);
-  const why = whyOf(scene, combo, k < 0 ? null : conclusionWords(concludeOf(on, node, combo, { k, named: chosen !== undefined }), combo));
+  const properties = propertyWords(propertiesOf(on, node, combo, k), combo, chosen ?? null);
+  const conclusion = k < 0 ? null : conclusionWords(concludeOf(on, node, combo, { k, named: chosen !== undefined }), combo);
+  const why = whyOf(scene, combo, { properties, conclusion });
   return readThrough(why, comboId(hand), combo);
 }
 

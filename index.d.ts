@@ -55,6 +55,42 @@ export interface Conclusion {
   common: { what: string; blockedBy: string | null; beats: string | null; count: number }[];
 }
 
+/** A hand's measures against the other range, each a property of the hand. */
+export interface Measures {
+  equity: number | null;
+  /** The share of their range it beats (before the river: is ahead of). */
+  beats: number | null;
+  /** How they answer the measured action against this hand, by answer. */
+  facing: Play | null;
+  /** What it blocks: the share of the hands giving each answer that its cards rule out. */
+  removes: Play | null;
+  aheadWhenCalled: number | null;
+}
+
+/** The hand with one card changed, as the solve plays it. */
+export interface Variation {
+  hand: string; play: Play; away: number; measures: Measures;
+  changed: { property: string; here: string; there: string }[];
+}
+
+export interface Property {
+  property: string; value: string;
+  verdict: 'a reason' | 'not a reason' | 'tied to other properties' | 'cannot be changed by changing a card';
+  /** The properties that only change together with this one here. */
+  tiedTo: string[];
+  /** The tightest changes of this property that change the play (for 'not a reason': the tightest that do not). */
+  variations: Variation[];
+  /** Smaller changes of it that left the play as it was. */
+  spared: Variation[];
+}
+
+export interface Properties {
+  hand: string; river: boolean; play: Play;
+  /** The action the measures are taken against, or null. */
+  measuredOn: string | null;
+  measures: Measures; properties: Property[];
+}
+
 export interface Why {
   hand: string;
   /** The hand this one is read through, where the solve holds a stand-in for it; else null. */
@@ -62,13 +98,15 @@ export interface Why {
   situation: string; play: Play;
   range: { play: Play; rows: Record<string, number> };
   row: { bar: string; hands: number; play: Play };
-  /** Null where the hand takes every action its row uses. */
+  /** Every property of the hand, tested: whether it is a reason for the play, and how the hand plays with it changed. */
+  properties: Properties;
+  /** The comparison with the hands that take the action. Null where the hand takes every action its row uses. */
   conclusion: Conclusion | null;
   /** Each solver label at the node as a player says it ('bet 1.82' -> 'bet 33% pot'). */
   labels: Record<string, string>;
-  /** The short explanation, one line per entry, read from the top down. */
+  /** The explanation by the hand's own properties, one line per entry, read from the top down. */
   words: string[];
-  /** Every comparison in full. */
+  /** The same, followed by the comparison with the hands that take the action, in full. */
   detail: string[];
 }
 

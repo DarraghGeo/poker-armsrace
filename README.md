@@ -41,15 +41,20 @@ explainer.close();
 ## What `why` does
 
 1. Reads the range's play, the hand's row's play and the hand's play from the solve.
-2. Places the action asked about: the range never takes it, the hand's row does not, or other hands of the row do.
-3. **The range never does**: every row of each range is made half and twice as long and the spot solved again;
-   the answer names the changes that bring the action in.
-4. **Other hands of the row do**: the hand is set against the three heaviest such hands of different shapes.
-   For each pair, every hand of the other range that treats the two differently (one of them blocks it, or it
-   beats one and not the other) is grouped by what it is. Each group is removed and the spot solved again;
-   groups are combined until the two hands play alike, then pruned to the smallest set. The answer names those
-   groups, how they answer the action, and how the rest of the row stands against them. A control removal and,
-   where no small set is found, a test of whether the two hands can simply trade plays, bound what is claimed.
+2. **Measures the hand**: its equity, how much of their range it beats, how they answer when it takes the
+   action, what its cards block (the share of their folds, calls and raises they rule out), and how often it is
+   ahead when called.
+3. **Tests every property of the hand.** Each hand one change of a card away (other suits, each card at every
+   other rank) is put into the range at a tiny weight where it is missing, and the spot is solved again. For
+   each property (row, made hand, kicker, high card, overcards, draw, backdoor draws, suits, missed draw, place
+   in its row, equity standing, and what it blocks) the answer says whether changing it changes the play, how
+   the hand would play with it changed, and which measures moved. Properties that only change together are told
+   as one bundle.
+4. **Says what it would take** to play the action asked about: the one-card changes after which it mostly would.
+5. Where the range never takes the action at all, resizes every row of each range and names the changes that
+   bring it in.
+6. In `detail`: sets the hand against the hands that do take the action and names the groups of the other
+   range's hands the difference rests on.
 
 ## What to know
 

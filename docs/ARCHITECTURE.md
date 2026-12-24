@@ -228,3 +228,25 @@ Chromium without errors.
   no test (play, table facts, levels, comparisons within the row); `swap()` keeps the twins test.
 - **Words.** `words` is the short answer told from the first clean comparison; `detail` holds every comparison.
   Solver labels are spoken as pot shares in both, and `labels` maps one to the other.
+
+### Properties of the hand, tested
+
+`why` now leads with the hand's own properties (`why.properties`, and the first lines of `why.words`).
+
+- **Probes** (`verify/probes.js`). Every hand one change of a card away from the hand: the same ranks in other
+  suits, and each card at every other rank. Those the acting range does not hold are added at 1% of the
+  heaviest hand's weight and the spot is solved again by the same recipe, so each is read as the solve plays it.
+- **Measures** (`verify/meters.js`), each a property of the hand: its equity; the share of their range it beats;
+  how they answer the action when this hand takes it; what its cards block (the share of the hands giving each
+  answer that they rule out); and how often it is ahead of the hands that call.
+- **Verdicts** (`verify/properties.js`). For every fact in the registry: of the variations that change it, the
+  tightest one that changes the play (distance 0.25 or more) decides. If it changes that fact alone, the fact
+  is a reason on its own; if other facts change with it, it is tied to them and told as one bundle; if no
+  variation that changes it changes the play, it is not a reason. Smaller changes that left the play alone are
+  kept as `spared`.
+- **Words** (`explain/properties.js`): the hand's measures, each reason with how the hand would play with it
+  changed and which measures moved, each tied bundle once, the properties that are not reasons, and the
+  one-card changes after which the hand would mostly take the action asked about.
+
+The comparison with the hands that take the action (groups of their hands) is kept in `why.detail` and
+`why.conclusion`.

@@ -55,7 +55,7 @@ function grouped(scene, rank, plan) {
 }
 
 /** How the other player answers action k: the view of their decision after it, or null. */
-function answerView(session, node, k, other) {
+export function answerView(session, node, k, other) {
   const child = childOf(session.tree, node, k);
   if (!isDecision(session.tree, child)) return null;
   const view = readNode(session, child);
