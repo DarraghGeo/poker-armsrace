@@ -163,3 +163,20 @@ changed. A fast, coarse recipe therefore gives wide noise and more "unclear" ver
   iterations than a new solve (the solver's docs measure about half), which is not used yet.
 - The reasons chain does not yet use the swap test's verdicts or takers.
 - The chain is recomputed per hand; hands of one bar share most of that work and it should be cached.
+
+## The conclusion loop
+
+`explainer.conclude(hand, line, chosen)` returns `{ data, words }` for a hand and an action it does not take
+(left out, the action its row uses most that it does not). Nothing about which rows or facts matter is written
+into the engine: it finds where the action parts from the solve, changes the spot there, and solves again.
+
+1. Place the action: the hand plays it, the range never does, the hand's row does not, or other hands of the
+   row do.
+2. Range never does: every row of each range is resized and the spot solved again; the result names the
+   resizes that bring the action in.
+3. Other hands of the row do: the hand is set against the heaviest few of them, and for each pair the two
+   ways of differing are taken out in turn (see above). A way is concluded only when it is confirmed against
+   every compared hand; otherwise the words say that no single way accounted for the gap.
+
+The lean readings taken from the guide (top, pairs, air) were removed; the range level now reports each row's
+share difference only.

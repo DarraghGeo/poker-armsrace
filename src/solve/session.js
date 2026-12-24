@@ -19,7 +19,7 @@ export function openSession(spot, solveOptions = {}) {
  */
 function sessionOf(run, owned, options = {}) {
   const defined = run.spot;
-  return { run, defined, owned, tree: defined.tree, cards: Uint8Array.from(defined.board), solution: null, iterations: 0, exploitability: NaN, scenes: new Map(), lab: null, baselines: new Map(), unsettled: false, options };
+  return { run, defined, owned, tree: defined.tree, cards: Uint8Array.from(defined.board), solution: null, iterations: 0, exploitability: NaN, scenes: new Map(), lab: null, baselines: new Map(), sizes: new Map(), unsettled: false, options };
 }
 
 /**

@@ -2,7 +2,6 @@
 // the whole range plays there, how the hand's row plays, and how the hand plays inside its row.
 // The range sets how often and how big; the row takes its share; the hands fill the row's share.
 import { BAR_NAMES, COMBOS } from '../constants.js';
-import { LEAN_NAMES, readingsOf } from '../features/readings.js';
 import { awayFrom, playOf } from '../verify/chain.js';
 
 export const SITUATION_NAMES = Object.freeze(['acting first', 'after a check', 'facing a bet or a raise']);
@@ -28,18 +27,16 @@ function membersOf(scene, bar) {
 }
 
 const named = (view, play) => Object.fromEntries(view.actions.map((label, k) => [label, play[k]]));
-const leanWords = (reading) => ({ lean: LEAN_NAMES[reading.lean], edge: reading.edge });
-
-/** The chart's readings in words, for the two ranges as they stand at the node. */
-function readingWords(scene) {
+/** Each row's share of the out-of-position range less its share of the in-position range, as the chart draws it. */
+function rowLeans(scene) {
   const acting = scene.view.player === OOP;
-  const reading = readingsOf(acting ? scene.ranges.acting : scene.ranges.other, acting ? scene.ranges.other : scene.ranges.acting);
-  const rows = Object.fromEntries(BAR_NAMES.map((name, bar) => [name, reading.rows[bar]]));
-  return { top: leanWords(reading.top), pairs: leanWords(reading.pairs), oopAir: reading.oopAir, rows };
+  const oop = acting ? scene.ranges.acting : scene.ranges.other;
+  const ip = acting ? scene.ranges.other : scene.ranges.acting;
+  return Object.fromEntries(BAR_NAMES.map((name, bar) => [name, oop.bars[bar] - ip.bars[bar]]));
 }
 
 /**
- * { situation, range, row, hand }: the range's play and readings, the row's play, and how far the
+ * { situation, range, row, hand }: the range's play and each row's lean, the row's play, and how far the
  * hand plays from its row (0 to 1).
  */
 export function levelsOf(scene, hand) {
@@ -49,7 +46,7 @@ export function levelsOf(scene, hand) {
   const rowPlay = playOf(view, row);
   return {
     situation: SITUATION_NAMES[situationOf(view)],
-    range: { play: named(view, playOf(view, range)), readings: readingWords(scene) },
+    range: { play: named(view, playOf(view, range)), rows: rowLeans(scene) },
     row: { bar: BAR_NAMES[bar], hands: row.length, play: named(view, rowPlay) },
     hand: { awayFromRow: awayFrom(view, hand, rowPlay) }
   };

@@ -8,7 +8,9 @@ import { sceneAt } from './pipeline.js';
 import { adoptRun, closeSession, openSession, settle } from './solve/session.js';
 import { isDecision, nodeAt } from './solve/walk.js';
 import { normalizeSpot } from './spot/normalize.js';
+import { conclusionWords } from './explain/conclude.js';
 import { apartOf } from './verify/apart.js';
+import { concludeOf, contrastAction } from './verify/conclude.js';
 import { sizeDrivers } from './verify/sizes.js';
 import { swapOf } from './verify/swap.js';
 
@@ -57,6 +59,20 @@ function explainIn(session, hand, line, options) {
   return result;
 }
 
+/**
+ * Why a hand does not take an action, concluded by analysis and re-solves of this spot. `chosen` is
+ * an action's label; left out, it is the action the hand's row uses most that the hand does not
+ * take. Returns { data, words }, or null where the hand takes every action its row uses.
+ */
+function concludeIn(session, hand, line, chosen) {
+  const node = decisionAt(session, line);
+  const scene = sceneAt(session, node);
+  const k = chosen === undefined ? contrastAction(scene, comboId(hand)) : scene.view.actions.indexOf(chosen);
+  if (chosen !== undefined && k < 0) throw new RangeError(`no action "${chosen}" at this node`);
+  if (k < 0 || !(scene.view.reach[scene.view.player][comboId(hand)] > 0)) return null;
+  return conclusionWords(concludeOf(session, node, comboId(hand), k), comboId(hand));
+}
+
 /** The swap test for a hand: re-solves in the session's lab run, so it costs solves, not lookups. */
 function swapIn(session, hand, line, iterations) {
   return swapWords(swapOf(session, decisionAt(session, line), comboId(hand), iterations), comboId(hand));
@@ -71,7 +87,7 @@ function sessionFor(source, options) {
 /**
  * Answers for many hands and lines of one spot (after `await ready()`). source: { run, options }, a
  * poker-flopsolve run the caller has solved and the createRun options it was made with, or a spot { board, pot, stack, oop, ip, betting } to
- * solve here. options: { stop, labIterations, solve, stages }. Returns { explain(hand, line, { chosen, test, swap }), sizes(line), swap(hand, line), session, close() }.
+ * solve here. options: { stop, labIterations, solve, stages }. Returns { explain(hand, line, { chosen, test, swap }), conclude(hand, line, chosen), sizes(line), swap(hand, line), session, close() }.
  */
 export function createExplainer(source, options = {}) {
   const session = sessionFor(source, options);
@@ -79,6 +95,7 @@ export function createExplainer(source, options = {}) {
     session,
     explain: (hand, line = [], more = {}) => explainIn(session, hand, line, { ...options, ...more }),
     swap: (hand, line = []) => swapIn(session, hand, line, options.labIterations),
+    conclude: (hand, line = [], chosen) => concludeIn(session, hand, line, chosen),
     sizes: (line = []) => sizesWords(sizeDrivers(session, decisionAt(session, line))),
     close: () => closeSession(session)
   };

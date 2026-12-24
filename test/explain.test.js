@@ -104,7 +104,7 @@ test('levels read the play from the range down to the hand', () => {
   assert.equal(second.situation, 'after a check');
   assert.equal(first.row.bar, 'Top pair');
   assert.ok(Math.abs(Object.values(first.range.play).reduce((a, b) => a + b, 0) - 1) < 1e-6);
-  assert.ok(['clearly OOP\'s', 'about even', 'clearly IP\'s'].includes(first.range.readings.top.lean));
+  assert.equal(Object.keys(first.range.rows).length, 6);
   assert.ok(first.hand.awayFromRow >= 0 && first.hand.awayFromRow <= 1);
 });
 
