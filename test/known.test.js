@@ -3,7 +3,7 @@
 // bet, the bluffs must be about half as many as the value bets, and the caller must call about half.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, defineSpot } from 'poker-flopsolve';
+import { compressRanges, createRun, defineSpot } from 'poker-flopsolve';
 import { STANDING, createExplainer, ready } from '../src/index.js';
 
 await ready();
@@ -135,4 +135,26 @@ test('a decision on a later street of a longer solve is read on its own board', 
   assert.ok(why.words.every((text) => !text.includes('undefined') && !text.includes('NaN')));
   assert.ok(explainer.sizes(line).play);
   explainer.close();
+});
+
+test('a hand left out of compressed ranges is read through its stand-in', () => {
+  const config = { board: 'Kd8c5h3s', pot: 10, stack: 30, oop: 'AA,KQ,KJ,KT,88,QJ,JT,T9s,76s,A5s,A4s,99,TT', ip: 'KK,AK,KT,T9,65s,99,QQ,JJ,AQ', betSizes: [[0.5], [0.75]], raiseSizes: [{ times: 2.5 }], maxRaises: 1 };
+  const comp = compressRanges(config, { standIns: true });
+  const run = createRun(defineSpot({ ...config, oop: comp.oop, ip: comp.ip }), {});
+  run.step(200);
+  const explainer = createExplainer({ run, options: {}, standIns: comp.standIns });
+  const reach = run.snapshot().reachAt(0, 0, 0);
+  const full = createExplainer({ ...config, betting: { betSizes: config.betSizes, raiseSizes: config.raiseSizes, maxRaises: 1 } }, { stop: { cap: 50 } });
+  const held = [...full.session.solution.reachAt(0, 0, 0)].map((w, h) => (w > 0 ? h : -1)).filter((h) => h >= 0);
+  full.close();
+  const dropped = held.filter((h) => !(reach[h] > 0));
+  for (const h of dropped.slice(0, 3)) {
+    const why = explainer.why(h);
+    assert.ok(why.readAs && why.readAs !== why.hand);
+    assert.ok(why.words[0].includes('in its place'));
+  }
+  const kept = held.find((h) => reach[h] > 0);
+  assert.equal(explainer.why(kept).readAs, null);
+  explainer.close();
+  run.close();
 });

@@ -33,20 +33,25 @@ function members(scene, bar) {
   return { range, row: range.filter((h) => scene.board.bars[h] === bar) };
 }
 
-/** The action the hand does not take that its row uses most; -1 where it plays every action its row uses. */
+/** The hand's play must fall this far short of its row's on an action for that to set it apart. */
+const SHORT_BY = 0.2;
+
+/** The action the hand takes least beside its row: the largest shortfall of its share against the row's; -1 where none is SHORT_BY. */
 export function contrastAction(scene, hand) {
   const { view } = scene;
   const rowPlay = playOf(view, members(scene, scene.board.bars[hand]).row);
   let best = -1;
+  let most = SHORT_BY;
   for (let k = 0; k < view.n; k++) {
-    if (view.probs[hand * view.n + k] >= PLAYS || rowPlay[k] < IN_USE) continue;
-    if (best < 0 || rowPlay[k] > rowPlay[best]) best = k;
+    const short = rowPlay[k] - view.probs[hand * view.n + k];
+    if (short >= most) [best, most] = [k, short];
   }
   return best;
 }
 
-function whereOf(shares) {
-  if (shares.hand >= PLAYS) return WHERE.HAND;
+/** Where the action parts from the solve. An action the caller named that the hand itself plays is the hand's own. */
+function whereOf(shares, named) {
+  if (named && shares.hand >= PLAYS) return WHERE.HAND;
   if (shares.range < IN_USE) return WHERE.RANGE;
   return shares.row < IN_USE ? WHERE.ROW : WHERE.WITHIN_ROW;
 }
@@ -115,16 +120,17 @@ function poolOf(where, range, row) {
 }
 
 /**
- * The conclusion for a hand and an action index at a node: { k, shares, where, rowsUsing, bringers,
+ * The conclusion for a hand and an action ({ k, named }: its index, and whether the caller named it) at a node: { k, shares, where, rowsUsing, bringers,
  * doers, compared, ways }. Re-solves only where the answer needs them: row resizes when the range
  * or the row does not use the action, pair tests when other hands of the row do.
  */
-export function concludeOf(session, node, hand, k) {
+export function concludeOf(session, node, hand, pick) {
+  const { k } = pick;
   const scene = sceneAt(session, node);
   const { view } = scene;
   const { range, row } = members(scene, scene.board.bars[hand]);
   const shares = { hand: view.probs[hand * view.n + k], row: playOf(view, row)[k], range: playOf(view, range)[k] };
-  const where = whereOf(shares);
+  const where = whereOf(shares, pick.named);
   const doers = doersOf(scene, poolOf(where, range, row), k, hand);
   const rank = strengthsOf(session.cards);
   const compared = comparisons(session, node, { hand, doers, k, ctx: { view, row, rank, k } });

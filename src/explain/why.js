@@ -32,7 +32,7 @@ function opening(levels, hand, play) {
   ];
 }
 
-const NOTHING = Object.freeze(['It takes every action its row uses, so nothing sets it apart here.']);
+const NOTHING = Object.freeze(['It plays every action about as often as its row does, so nothing sets it apart here.']);
 
 /**
  * { hand, situation, play, labels, range, row, conclusion, words, detail } from a scene and its

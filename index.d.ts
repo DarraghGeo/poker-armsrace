@@ -14,7 +14,11 @@ export interface SpotSource {
   betting?: Record<string, unknown>;
 }
 /** A run the caller has solved, with the options it was created with. It is read, never stepped or closed. */
-export interface RunSource { run: Run; options?: Record<string, unknown> }
+export interface RunSource {
+  run: Run; options?: Record<string, unknown>;
+  /** `compressRanges(config, { standIns: true }).standIns`, where the run was solved on compressed ranges. */
+  standIns?: readonly [Int16Array, Int16Array];
+}
 
 export interface ExplainerOptions {
   stop?: { chunk?: number; cap?: number; targetPercent?: number };
@@ -52,7 +56,10 @@ export interface Conclusion {
 }
 
 export interface Why {
-  hand: string; situation: string; play: Play;
+  hand: string;
+  /** The hand this one is read through, where the solve holds a stand-in for it; else null. */
+  readAs: string | null;
+  situation: string; play: Play;
   range: { play: Play; rows: Record<string, number> };
   row: { bar: string; hands: number; play: Play };
   /** Null where the hand takes every action its row uses. */

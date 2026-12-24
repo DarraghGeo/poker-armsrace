@@ -18,14 +18,25 @@ const run = createRun(defineSpot(config), options);
 run.step(300);
 const explainer = createExplainer({ run, options });
 
-const why = explainer.why('7s6s', ['check'], 'bet 1.82'); // hand, line of play, the action chosen instead
-why.words;       // the explanation, top down, one line per entry
+// hand, line of play from the solve's root, and (optionally) the action chosen instead
+const why = explainer.why('7s6s', ['check'], 'bet 1.82');
+why.words;       // the short explanation, top down, one line per entry
+why.detail;      // every comparison in full
 why.conclusion;  // the same as data
-explainer.sizes(['check']); // which rows of which range the range's sizes rest on
+why.labels;      // { 'bet 1.82': 'bet 33% pot', ... }
+
+explainer.sizes(['check']);   // which rows of which range the range's sizes rest on
+explainer.facts('7s6s', ['check']); // the hand's play and table facts, read without re-solving
 explainer.close();
 ```
 
-A spot can be passed in place of a run (`{ board, pot, stack, oop, ip, betting }`); it is then solved here.
+- **Lines.** A line lists the solver's action labels from the root. In a solve of more than one street, write each
+  card dealt on the way: `['check', 'check', '2d', 'bet 7.5']`.
+- **No action named.** `why(hand, line)` picks the action on which the hand falls furthest short of its row.
+- **Compressed ranges.** If the run was solved on `compressRanges(config, { standIns: true })`, pass
+  `{ run, options, standIns: compressed.standIns }`. A hand left out is read through its stand-in, and the answer
+  says so (`why.readAs`).
+- **A spot in place of a run** (`{ board, pot, stack, oop, ip, betting }`) is solved here.
 
 ## What `why` does
 
@@ -40,13 +51,15 @@ A spot can be passed in place of a run (`{ board, pot, stack, oop, ip, betting }
    groups, how they answer the action, and how the rest of the row stands against them. A control removal and,
    where no small set is found, a test of whether the two hands can simply trade plays, bound what is claimed.
 
-## Limits
+## What to know
 
 - Re-solves use the recipe of the solve handed in, so the answer is about that solve, at its precision.
 - Before the river, "beats" means "is ahead now": hands are ranked with the board as it stands.
-- Only decisions on the solve's first street are read.
-- `why` costs dozens of re-solves per hand.
+- `why` costs dozens of re-solves of the whole spot per hand: fractions of a second each on a river, seconds
+  each on a turn, far longer on a flop.
 - Requires poker-flopsolve 0.5.0 or later.
+- Checked in headless Chromium inside a web worker with four threads, on both a full-precision Lite solve and
+  the phone settings (16-bit storage, WebAssembly storage, compressed ranges).
 
 `docs/ARCHITECTURE.md` describes the layout and each test. `docs/RESEARCH.md` is the original plan, kept for
 its reasoning; where the two differ, the architecture document is current.

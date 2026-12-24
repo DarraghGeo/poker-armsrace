@@ -27,10 +27,12 @@ function sessionOf(run, owned, options = {}) {
 
 /**
  * A session over a poker-flopsolve run the caller already solved, with the createRun options it was
- * made with. The caller keeps ownership of the run.
+ * made with. The caller keeps ownership of the run. `standIns` is `compressRanges(..., { standIns: true }).standIns`
+ * where the run was solved on compressed ranges: a hand left out is then read through its stand-in.
  */
-export function adoptRun(run, options) {
+export function adoptRun(run, options, standIns = null) {
   const session = sessionOf(run, false, options);
+  session.standIns = standIns;
   session.iterations = run.totalIterations;
   session.exploitability = run.exploitabilityPercent();
   session.solution = run.snapshot();

@@ -209,3 +209,22 @@ play, then the conclusion, as `words` (top down) and as data.
 
 Checked in a browser: the bundled package solved a river spot and returned `why` and `sizes` in headless
 Chromium without errors.
+
+### Later streets, stand-ins, and the exchange test
+
+- **Later streets.** `placeOf(solution, line)` walks a line that may hold dealt cards and returns the node and
+  the cards dealt. `onBoard(session, dealt)` gives the session as read on that board: the stored board's index
+  and round, the real-to-stored combo map (where the solver stores mirrored hands once), its own scenes, and
+  its own lab, whose locks name the board. Variants still change the ranges at the root and solve the whole spot.
+- **Stand-ins.** A run solved on compressed ranges is adopted with its stand-ins; a hand left out is read as the
+  nearest stand-in that reaches the node.
+- **The exchange test** has two checks and always reaches a verdict. In the solve as given, what each hand loses
+  by taking the other's play is read from its action values; a loss above the solve's slack (the node's noise
+  floor) means the two cannot trade. Otherwise both are locked to each other's play in the lab, beside a
+  control lock, to see whether the range loses once the spot is solved around the trade.
+- **The contrast action**, where the caller names none, is the action on which the hand's share falls furthest
+  short of its row's (by at least 0.2).
+- **Removed:** the reasons chain and the plain chosen-action comparison. `facts()` keeps the readings that need
+  no test (play, table facts, levels, comparisons within the row); `swap()` keeps the twins test.
+- **Words.** `words` is the short answer told from the first clean comparison; `detail` holds every comparison.
+  Solver labels are spoken as pot shares in both, and `labels` maps one to the other.

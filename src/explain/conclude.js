@@ -134,7 +134,7 @@ const SHORT = Object.freeze([
   (data) => WORDS[0](data),
   (data) => rangeWords(data),
   (data) => pairShort(data, `${data.row} never plays "${data.action}" here; it comes from ${list(data.rowsUsing.map((r) => r.row))}.`),
-  (data) => pairShort(data, `${data.row} plays "${data.action}" ${pct(data.shares.row)} of the time, with hands such as ${list(data.doers.slice(0, 3))}.`)
+  (data) => pairShort(data, `${data.row} plays "${data.action}" ${pct(data.shares.row)} of the time and ${data.hand} ${pct(data.shares.hand)}; hands that mostly do include ${list(data.doers.slice(0, 3))}.`)
 ]);
 
 const WORDS = Object.freeze([(data) => [`The solve plays this hand "${data.action}" ${pct(data.shares.hand)} of the time, so that choice is part of its play.`], rangeWords, rowWords, pairWords]);
