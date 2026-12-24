@@ -1,0 +1,45 @@
+// One hand's part of a scene as plain data, in words. `facts` and `compare` are what a reader may be
+// shown; `audit` is solver evidence and is never shown as explanation.
+import { COMBO_NAMES } from '../cards/combos.js';
+import { tableOuts } from '../features/draws.js';
+import { compare } from './compare.js';
+import { factsOf, valueOf } from './facts.js';
+
+function playOf(view, hand) {
+  const play = {};
+  for (let k = 0; k < view.n; k++) play[view.actions[k]] = view.probs[hand * view.n + k];
+  return play;
+}
+
+function auditOf(scene, hand) {
+  const { view } = scene;
+  const base = hand * view.n;
+  return { gaps: Array.from(scene.gaps.subarray(base, base + view.n)), floor: scene.floor, standing: scene.standing[hand] };
+}
+
+/** A differing fact in words: what this hand has and what the other has. */
+const differenceOf = (scene, hand, other) => (item) => ({ fact: item.key, here: valueOf(scene, item, hand), there: valueOf(scene, item, other) });
+
+function contrastWords(scene, hand, contrast) {
+  const differs = contrast.differs.map(differenceOf(scene, hand, contrast.hand));
+  return { hand: COMBO_NAMES[contrast.hand], play: playOf(scene.view, contrast.hand), differs };
+}
+
+function compareWords(scene, hand) {
+  const found = compare(scene, hand);
+  const shared = Object.fromEntries(found.shared.map((item) => [item.key, valueOf(scene, item, hand)]));
+  return {
+    handsInBar: found.peers + 1,
+    alike: found.alike.map((h) => COMBO_NAMES[h]),
+    shared,
+    contrasts: found.contrasts.map((c) => contrastWords(scene, hand, c))
+  };
+}
+
+/** The result for one hand at a scene's node. */
+export function resultOf(scene, hand) {
+  const { view } = scene;
+  if (!(view.reach[view.player][hand] > 0)) return { hand: COMBO_NAMES[hand], inRange: false };
+  const facts = { ...factsOf(scene, hand), outs: tableOuts(scene.board.flags, hand) };
+  return { hand: COMBO_NAMES[hand], inRange: true, play: playOf(view, hand), facts, compare: compareWords(scene, hand), reasons: [], audit: auditOf(scene, hand) };
+}

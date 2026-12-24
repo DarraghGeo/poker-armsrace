@@ -40,16 +40,25 @@ function boardContext(cards) {
   return { board, topRank: Math.max(...ranks), paired: new Set(ranks).size < ranks.length };
 }
 
-/** Every combo's bar on the board (card numbers): an Int8Array by combo id, NO_BAR for a dead combo. */
-export function barsOf(cards) {
+/** The hand classes in poker-rangeman's order, strongest first; a combo's class is an index into this. */
+export const CLASS_NAMES = Object.freeze(Object.keys(BAR_OF_CLASS));
+export const NO_CLASS = 255;
+
+/** { bars, classes } for a board: each combo's bar (NO_BAR if dead) and class (NO_CLASS if dead). */
+export function classify(cards) {
   const bars = new Int8Array(COMBOS).fill(NO_BAR);
+  const classes = new Uint8Array(COMBOS).fill(NO_CLASS);
   const ctx = boardContext(cards);
-  const { classes } = ctx.board.handClasses(fullRange());
-  for (const name of Object.keys(classes)) {
-    for (const hand of classes[name].combos) {
+  const found = ctx.board.handClasses(fullRange()).classes;
+  for (const name of Object.keys(found)) {
+    for (const hand of found[name].combos) {
       const h = comboOf(hand);
       bars[h] = barOfClass(ctx, name, h);
+      classes[h] = CLASS_NAMES.indexOf(name);
     }
   }
-  return bars;
+  return { bars, classes };
 }
+
+/** Every combo's bar on the board (card numbers). */
+export const barsOf = (cards) => classify(cards).bars;

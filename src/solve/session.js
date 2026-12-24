@@ -10,7 +10,21 @@ export const DEFAULT_STOP = Object.freeze({ chunk: 50, cap: 2000, targetPercent:
 export function openSession(spot, solveOptions = {}) {
   const defined = defineSpot(solverConfig(spot));
   const run = createRun(defined, solveOptions);
-  return { spot, defined, run, tree: defined.tree, solution: null, iterations: 0, exploitability: NaN, scenes: new Map() };
+  return sessionOf(run, true);
+}
+
+function sessionOf(run, owned) {
+  const defined = run.spot;
+  return { run, defined, owned, tree: defined.tree, cards: Uint8Array.from(defined.board), solution: null, iterations: 0, exploitability: NaN, scenes: new Map() };
+}
+
+/** A session over a poker-flopsolve run the caller already solved. The caller keeps ownership of the run. */
+export function adoptRun(run) {
+  const session = sessionOf(run, false);
+  session.iterations = run.totalIterations;
+  session.exploitability = run.exploitabilityPercent();
+  session.solution = run.snapshot();
+  return session;
 }
 
 /** Steps the run until it meets `stop`, then takes a snapshot to read from. Returns the session. */
@@ -27,8 +41,8 @@ export function settle(session, stop = DEFAULT_STOP) {
   return session;
 }
 
-/** Frees the run's memory. The session must not be used after. */
+/** Ends the session, freeing the run if the session opened it. The session must not be used after. */
 export function closeSession(session) {
-  session.run.close();
+  if (session.owned) session.run.close();
   session.solution = null;
 }

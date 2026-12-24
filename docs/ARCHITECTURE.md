@@ -19,9 +19,9 @@
 | `src/cards/` | Card and combo tables; the id bridge to `poker-rangeman` | solver (tables only) |
 | `src/spot/` | Input validation | cards |
 | `src/solve/` | Everything that touches the solver: sessions, tree walking, node reading, locking | cards, spot |
-| `src/features/` | What a player can see: bars, flags, draws, equity and standing band, place in bar | cards |
+| `src/features/` | What a player can see, as columns: bars, hand kind, kicker, overcards, draws, backdoors, card of the suit, equity and standing band, place in bar, blockers | cards |
 | `src/verify/` | Solver-side evidence: gaps, noise floor, standing | util |
-| `src/explain/` | The table-level reasons and their wording | features |
+| `src/explain/` | The fact registry, the comparison of a hand with its bar, and the result in words | features |
 | `src/pipeline.js` | Stages over a scene | all of the above |
 | `src/index.js` | The public interface | pipeline, solve, spot |
 
@@ -32,12 +32,17 @@ Two rules keep the two vocabularies apart:
 
 ## Data model
 
+- **Input:** either a `poker-flopsolve` run the caller has already solved (`{ run }`), which is used as it is and
+  never stepped or closed, or a spot to solve here. Re-solves for analysis will run on separate runs.
 - **Session:** one open solve of one spot. Kept so that many hands and nodes can be read from it and so it can be
   re-solved warm. It caches one scene per node.
 - **Scene:** one decision node as flat columns indexed by combo id (1,326 entries, in `poker-flopsolve`'s
   numbering): reach, play, values, gaps, bars, flags. Built once per node.
-- **Result:** one hand's entries from a scene, as plain data. `facts` and `reasons` are for the reader; `audit` is
-  internal evidence.
+- **Fact:** one entry in `explain/facts.js`: a key, the names of its values and the column that holds them.
+  Adding a fact is adding an entry.
+- **Result:** one hand's entries from a scene, in words. `facts`, `compare` and `reasons` are for the reader;
+  `audit` is internal evidence. `compare` lists the hands of the bar that play alike and what they all share, and
+  the hands most like this one that play differently, with the facts on which they differ.
 - **Stage:** a function that adds columns to a scene. The pipeline is a list of stages, so a research run can pass
   a shorter or different list.
 
@@ -76,4 +81,8 @@ Also: one job per file, shared logic in one place, and every tunable number a na
 - The value breakdown, blocker measures and matched pairs (`docs/RESEARCH.md`, section 4).
 - Node locking: `src/solve/lock.js` is a placeholder until `poker-flopsolve` exposes it.
 - Turn and flop boards: nodes are read on the first stored board only, which is correct for river spots.
-- Reasons and wording: `src/explain/reasons.js` is an empty registry.
+- Reasons: `reasons` is always empty. Choosing which facts are the reasons needs the tests in
+  `docs/RESEARCH.md`.
+- The comparison is by observed play only. Whether hands that play alike are truly interchangeable needs node
+  locking.
+- Previous-street facts (what the hand was before this card).

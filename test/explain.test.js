@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ready } from '../src/index.js';
 
 await ready();
+import { createRun, defineSpot } from 'poker-flopsolve';
 import { STANDING, createExplainer } from '../src/index.js';
 
 const RIVER = {
@@ -22,14 +23,17 @@ test('a river spot end to end', () => {
     assert.equal(explainer.explain('AhAd').facts.place, 'middle third');
     assert.equal(explainer.explain('AhKh').facts.place, 'strongest third');
     assert.equal(explainer.explain('KhQh').facts.place, 'weakest third');
-    assert.equal(set.audit.play.length, set.audit.actions.length);
-    assert.ok(Math.abs(set.audit.play.reduce((a, b) => a + b, 0) - 1) < 1e-4);
+    assert.ok(Math.abs(Object.values(set.play).reduce((a, b) => a + b, 0) - 1) < 1e-4);
+    assert.equal(set.facts.kind, 'set');
     assert.ok(Math.min(...set.audit.gaps) === 0);
     assert.ok(set.audit.floor >= 0.05);
     assert.notEqual(set.audit.standing, STANDING.ABSENT);
     assert.equal(explainer.explain('2h2d').inRange, false);
     const facing = explainer.explain('KhJh', ['check']);
     assert.equal(facing.facts.bar, 'Top pair');
+    assert.equal(facing.facts.kicker, 'good kicker');
+    assert.equal(explainer.explain('KhTh', ['check']).facts.kicker, 'weak kicker');
+    assert.equal(explainer.explain('AhKh').facts.kicker, 'top kicker');
   } finally {
     explainer.close();
   }
@@ -38,4 +42,28 @@ test('a river spot end to end', () => {
 test('a bad spot is refused before any solve', () => {
   assert.throws(() => createExplainer({ ...RIVER, board: 'Ks7d' }), TypeError);
   assert.throws(() => createExplainer({ ...RIVER, pot: 0 }), TypeError);
+});
+
+test('a solve the caller already has is used as it is', () => {
+  const { betting, ...rest } = RIVER;
+  const run = createRun(defineSpot({ ...rest, ...betting }), {});
+  run.step(200);
+  const explainer = createExplainer({ run });
+  const before = run.totalIterations;
+  const top = explainer.explain('AhKh');
+  explainer.close();
+  assert.equal(run.totalIterations, before);
+  assert.equal(top.facts.bar, 'Top pair');
+  assert.ok(run.exploitabilityPercent() >= 0);
+  run.close();
+});
+
+test('a hand beside its bar', () => {
+  const explainer = createExplainer(RIVER);
+  const { compare, facts } = explainer.explain('KhQh');
+  explainer.close();
+  assert.ok(compare.handsInBar > 1);
+  assert.equal(compare.shared.bar, 'Top pair');
+  for (const key of Object.keys(compare.shared)) assert.equal(compare.shared[key], facts[key]);
+  for (const contrast of compare.contrasts) assert.ok(Array.isArray(contrast.differs));
 });

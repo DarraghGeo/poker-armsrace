@@ -39,3 +39,13 @@ export function placesOf(bars, weight, strength) {
   }
   return place;
 }
+
+/** Every held combo's third of the whole range by `strength`, highest first; NO_PLACE elsewhere. */
+export function thirdsOf(weight, strength) {
+  const third = new Uint8Array(COMBOS).fill(NO_PLACE);
+  const ids = [];
+  for (let h = 0; h < COMBOS; h++) if (weight[h] > 0) ids.push(h);
+  ids.sort((x, y) => strength[y] - strength[x]);
+  cutInThirds(ids, { weight, strength }, third);
+  return third;
+}
