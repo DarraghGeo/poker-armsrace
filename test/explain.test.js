@@ -94,3 +94,16 @@ test('reasons are table facts, and the rule is checked against its hands', () =>
   assert.ok(result.rule.twinsAway >= 0 && result.rule.twinsAway <= 1);
   assert.deepEqual(Object.keys(result.rule.play), Object.keys(result.play));
 });
+
+test('levels read the play from the range down to the hand', () => {
+  const explainer = createExplainer(RIVER);
+  const first = explainer.explain('KhQh').levels;
+  const second = explainer.explain('KhJh', ['check']).levels;
+  explainer.close();
+  assert.equal(first.situation, 'acting first');
+  assert.equal(second.situation, 'after a check');
+  assert.equal(first.row.bar, 'Top pair');
+  assert.ok(Math.abs(Object.values(first.range.play).reduce((a, b) => a + b, 0) - 1) < 1e-6);
+  assert.ok(['clearly OOP\'s', 'about even', 'clearly IP\'s'].includes(first.range.readings.top.lean));
+  assert.ok(first.hand.awayFromRow >= 0 && first.hand.awayFromRow <= 1);
+});

@@ -82,6 +82,19 @@ Enforced by `npm run lint` (`eslint.config.js`):
 
 Also: one job per file, shared logic in one place, and every tunable number a named constant with a comment.
 
+## Top down: range, row, hand
+
+A hand's play is not explained by the hand alone. The order follows the owner's guide (four questions on every
+street: how often, role, size, which hands). The range's readings set how often it acts and how big; each row
+takes its share; the hands of a row are picked by their properties to fill that share. `result.levels` carries
+the first cut of this: the situation (acting first, after a check, facing a bet or a raise), the range's play
+and the chart's readings (the top, the pairs, OOP's Air, each row's lean), the row's play, and how far the hand
+plays from its row. The chain below then explains the hand inside its row.
+
+Not built at these levels yet: each row's role (Attacker, Bluffer, Defender), the size reading (who holds more
+Two pair+, polar against capped, the stack in pots), and tests of the range-level reasons by resizing a row and
+re-solving, as the guide does by dragging rows.
+
 ## The reasons chain and what its rule claims
 
 From the hand's bar, the chain picks the fact that best sorts the bar's hands by how they play (every action's

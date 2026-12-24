@@ -6,6 +6,7 @@ import { tableOuts } from '../features/draws.js';
 import { DECIDES, awayFrom, chainOf, playOf as groupPlay } from '../verify/chain.js';
 import { twinsOf } from '../verify/swap.js';
 import { compare } from './compare.js';
+import { levelsOf } from './levels.js';
 import { factsOf, valueOf } from '../features/facts.js';
 
 function playOf(view, hand) {
@@ -91,6 +92,6 @@ export function resultOf(scene, hand) {
   const { view } = scene;
   if (!(view.reach[view.player][hand] > 0)) return { hand: COMBO_NAMES[hand], inRange: false };
   const facts = { ...factsOf(scene, hand), outs: tableOuts(scene.board.flags, hand) };
-  const words = { play: playOf(view, hand), facts, ranges: rangesWords(scene.ranges), compare: compareWords(scene, hand) };
+  const words = { play: playOf(view, hand), levels: levelsOf(scene, hand), facts, ranges: rangesWords(scene.ranges), compare: compareWords(scene, hand) };
   return { hand: COMBO_NAMES[hand], inRange: true, ...words, ...chainWords(scene, hand), audit: auditOf(scene, hand) };
 }
