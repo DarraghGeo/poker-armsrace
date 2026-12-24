@@ -98,15 +98,17 @@ export interface Why {
   situation: string; play: Play;
   range: { play: Play; rows: Record<string, number> };
   row: { bar: string; hands: number; play: Play };
+  /** What the hand plays more or less than its row, the neighbours on the other side, and the tested properties that set it apart from them. */
+  neighbours: { row: string; neighbours: number; gaps: { action: string; hand: number; row: number; less: boolean; others: string[]; apart: { property: string; here: string; there: string }[] }[] };
   /** Every property of the hand, tested: whether it is a reason for the play, and how the hand plays with it changed. */
   properties: Properties;
   /** The comparison with the hands that take the action. Null where the hand takes every action its row uses. */
   conclusion: Conclusion | null;
   /** Each solver label at the node as a player says it ('bet 1.82' -> 'bet 33% pot'). */
   labels: Record<string, string>;
-  /** The explanation by the hand's own properties, one line per entry, read from the top down. */
+  /** The short answer: the hand's play beside its row's, what it does more or less than its neighbours, and how they differ from it. */
   words: string[];
-  /** The same, followed by the comparison with the hands that take the action, in full. */
+  /** The tests behind it: the hand's measures, each property's verdict and variations, and the comparison with the hands that take the action. */
   detail: string[];
 }
 

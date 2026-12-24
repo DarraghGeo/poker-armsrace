@@ -250,3 +250,12 @@ Chromium without errors.
 
 The comparison with the hands that take the action (groups of their hands) is kept in `why.detail` and
 `why.conclusion`.
+
+### The short answer: the hand beside its neighbours
+
+`why.words` is now the hand's play, its row's play, and one line per action the hand plays more or less than
+its row (a gap of 0.2 or more, at most three). A neighbour is a hand of the same row. For an action it plays
+less, it is set beside the neighbours that mostly take it; for one it plays more, beside those that leave it.
+The why is the properties on which it differs from most of them (70% by weight), kept only where the probe
+test found that property to change the hand's play. No measures are quoted. The property tests and the
+comparison by groups of the other range's hands are in `why.detail` and in the data.

@@ -4,6 +4,7 @@
 // `detail` every comparison in full. Bets are spoken as a share of the pot.
 import { COMBO_NAMES } from '../cards/combos.js';
 import { levelsOf } from './levels.js';
+import { neighbourWords } from './neighbours.js';
 
 const SHOWN = 0.03;
 const pct = (x) => `${Math.round(x * 100)}%`;
@@ -24,33 +25,29 @@ function handPlay(scene, hand) {
   return Object.fromEntries(view.actions.map((label, k) => [label, view.probs[hand * view.n + k]]));
 }
 
+/** The hand's play and its row's, side by side. */
 function opening(levels, hand, play) {
-  return [
-    `${levels.situation[0].toUpperCase()}${levels.situation.slice(1)}, the whole range plays: ${playWords(levels.range.play)}.`,
-    `Its row, ${levels.row.bar} (${levels.row.hands} hands), plays: ${playWords(levels.row.play)}.`,
-    `${COMBO_NAMES[hand]} plays: ${playWords(play)}.`
-  ];
+  return [`${COMBO_NAMES[hand]} plays: ${playWords(play)}.`, `Its row, ${levels.row.bar} (${levels.row.hands} hands), plays: ${playWords(levels.row.play)}.`];
 }
 
-const NOTHING = Object.freeze(['It plays every action about as often as its row does, so nothing sets it apart here.']);
-
 /**
- * { hand, situation, play, labels, range, row, properties, conclusion, words, detail } from a scene,
- * the hand's property analysis ({ data, words }) and its conclusion against the hands that take
- * the action ({ data, words, detail } or null). `words` tells the properties; `detail` adds the
- * comparison with those hands. `labels` maps each solver label to its spoken form.
+ * { hand, situation, play, labels, range, row, neighbours, properties, conclusion, words, detail }.
+ * `words` is the short answer: the hand's play beside its row's, what it does more or less than
+ * its neighbours, and how they differ from it. `detail` holds the property tests and the
+ * comparison with the hands that take the action. `labels` maps each solver label to its spoken form.
  */
 export function whyOf(scene, hand, parts) {
   const { properties, conclusion } = parts;
   const levels = levelsOf(scene, hand);
   const play = handPlay(scene, hand);
   const { pot, actions } = scene.view;
-  const top = opening(levels, hand, play);
-  const told = (lines) => [...top, ...lines].map(say(pot));
+  const neighbours = neighbourWords(scene, hand, properties.data);
   const rangeNever = conclusion && conclusion.data.where === 'the range never does this here' ? conclusion.words : [];
+  const range = `${levels.situation[0].toUpperCase()}${levels.situation.slice(1)}, the whole range plays: ${playWords(levels.range.play)}.`;
   return {
     hand: COMBO_NAMES[hand], situation: levels.situation, play, labels: Object.fromEntries(actions.map((label) => [label, spoken(label, pot)])),
-    range: levels.range, row: levels.row, properties: properties.data, conclusion: conclusion?.data ?? null,
-    words: told([...properties.words, ...rangeNever]), detail: told([...properties.words, ...(conclusion?.detail ?? NOTHING)])
+    range: levels.range, row: levels.row, neighbours: neighbours.data, properties: properties.data, conclusion: conclusion?.data ?? null,
+    words: [...opening(levels, hand, play), ...neighbours.words, ...rangeNever].map(say(pot)),
+    detail: [range, ...properties.words, ...(conclusion?.detail ?? [])].map(say(pot))
   };
 }
