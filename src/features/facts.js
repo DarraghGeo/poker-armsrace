@@ -1,7 +1,7 @@
 // The facts a player can see about a hand, one entry each: a key, the names of its values, and the
 // scene column that holds each combo's value. Adding a fact is adding an entry; nothing else changes.
 // A value of NO_FACT means the fact does not apply to that hand.
-import { BAR_NAMES, PLACE_NAMES } from '../constants.js';
+import { BAR, BAR_NAMES, PLACE_NAMES } from '../constants.js';
 import { BLOCK_NAMES } from './blockers.js';
 import { STANDING_BANDS } from './equity.js';
 import { BACKDOOR_NAMES, DRAW_NAMES, HIGH_CARD_NAMES, OVERCARD_NAMES, SUIT_CARD_NAMES } from './held.js';
@@ -39,8 +39,22 @@ export const FACTS = Object.freeze([
   fact('blocksTheirMissedDraws', BLOCK_NAMES, (s) => s.blocks.missed, 'cards')
 ]);
 
+const TWO_PAIR = KIND_NAMES.indexOf('two pair');
+
+/**
+ * What a hand is, in words, from a board's columns: its made-hand kind, or its high card where it
+ * has none. A pair held beside the board's own pair is named by the pair held, not as two pair.
+ */
+export function kindName(board, h) {
+  const kind = board.kind[h];
+  if (kind === NO_FACT) return HIGH_CARD_NAMES[board.highCard[h]] ?? 'no pair';
+  if (kind === TWO_PAIR && board.bars[h] !== BAR.TWO_PAIR_PLUS) return `${BAR_NAMES[board.bars[h]].toLowerCase()} beside the board's pair`;
+  return KIND_NAMES[kind];
+}
+
 /** A fact's value for a hand in words, or null where it does not apply. */
 export function valueOf(scene, item, hand) {
+  if (item.key === 'kind' && item.column(scene)[hand] !== NO_FACT) return kindName(scene.board, hand);
   const code = item.column(scene)[hand];
   return code === NO_FACT || code < 0 ? null : item.names[code];
 }

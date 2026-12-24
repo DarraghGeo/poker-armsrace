@@ -3,7 +3,7 @@
 import { BAR_NAMES } from '../constants.js';
 import { COMBO_NAMES } from '../cards/combos.js';
 import { FACTS, valueOf } from '../features/facts.js';
-import { groupData, groupWords } from './groups.js';
+import { groupData, groupLine, groupWords, rowLine } from './groups.js';
 import { WHERE } from '../verify/conclude.js';
 import { playOf } from '../verify/play.js';
 
@@ -22,15 +22,15 @@ function differences(scene, hand, other) {
   return out;
 }
 
-const EXCHANGE_NAMES = Object.freeze(['can trade plays', 'cannot trade plays', 'unclear']);
+const EXCHANGE_NAMES = Object.freeze(['can trade plays', 'cannot trade plays: one loses at once', 'cannot trade plays: the range loses once solved']);
 
 function exchangeData(exchange) {
-  return exchange && { verdict: EXCHANGE_NAMES[exchange.verdict], cost: exchange.cost, noise: exchange.noise };
+  return exchange && { verdict: EXCHANGE_NAMES[exchange.verdict], lossHand: exchange.lossHand, lossOther: exchange.lossOther, slack: exchange.slack, solved: exchange.solved };
 }
 
 function comparedData(scene, hand, c) {
   const { view } = scene;
-  const ctx = { detail: c.detail, actions: { chosen: view.actions[c.k], own: view.actions[c.detail.own] } };
+  const ctx = { board: scene.board, detail: c.detail, actions: { chosen: view.actions[c.k], own: view.actions[c.detail.own] } };
   const audit = c.apart && { distance: c.apart.distance, strength: c.apart.strength, cards: c.apart.cards, both: c.apart.both, control: c.apart.control };
   return {
     hand: COMBO_NAMES[c.other], verdicts: c.verdicts, clean: c.clean, controlAlsoCloses: c.detail.control, exchange: exchangeData(c.exchange),
@@ -73,18 +73,24 @@ function foundWords(c, deciding) {
   return `${deciding.length} groups of their hands were needed to bring the two together`;
 }
 
-function exchangeWords(c, deciding) {
-  const found = foundWords(c, deciding);
-  if (!c.exchange) return `Against ${c.hand}: ${found}.`;
-  const cost = `${Math.abs(c.exchange.cost).toFixed(1)}% of the pot per hand, give or take ${c.exchange.noise.toFixed(1)}`;
-  if (c.exchange.verdict === 'can trade plays') return `Against ${c.hand}: ${found}, and the two can trade plays at no cost to the range (${cost}). The solve needs some hands of this kind on each side, not these two in particular.`;
-  if (c.exchange.verdict === 'cannot trade plays') return `Against ${c.hand}: trading plays costs the range ${cost}, so the difference is real, but ${found}.`;
-  return `Against ${c.hand}: ${found}; whether the two can trade plays could not be told within this solve's noise (${cost}).`;
+const pot = (x) => `${Math.abs(x).toFixed(1)}% of the pot`;
+
+/** The exchange test in words: which hand loses what by taking the other's play, or that neither does. */
+function tradeWords(data, c) {
+  const e = c.exchange;
+  if (e.verdict === EXCHANGE_NAMES[0]) return `the two can trade plays: neither loses more than this solve's slack (${pot(e.slack)}) by playing as the other does, and solved again with the plays traded the range loses nothing. The solve needs some hands of this kind on each side, not these two in particular`;
+  if (e.verdict === EXCHANGE_NAMES[2]) return `neither hand loses at once by playing as the other does, but solved again with the plays traded the range loses ${pot(e.solved.cost)} per hand, so the difference is real`;
+  const worse = e.lossHand >= e.lossOther ? `${data.hand} loses ${pot(e.lossHand)} by playing as ${c.hand} does` : `${c.hand} loses ${pot(e.lossOther)} by playing as ${data.hand} does`;
+  return `the two cannot trade plays: ${worse}, against the answers the solve gives`;
+}
+
+function exchangeWords(data, c, deciding) {
+  return `Against ${c.hand}: ${foundWords(c, deciding)}; ${tradeWords(data, c)}.`;
 }
 
 function comparedWords(data, c) {
   const deciding = c.groups.filter((g) => g.decides);
-  if (!c.clean) return [exchangeWords(c, deciding)];
+  if (!c.clean) return [exchangeWords(data, c, deciding)];
   const ctx = { other: c.hand, row: data.row, action: data.action, river: data.river };
   const many = deciding.length > 1;
   return [`Against ${c.hand}, the difference rests on ${many ? 'these groups together' : 'one group'}; solved again without ${many ? 'them' : 'it'}, this hand plays as ${c.hand} does:`, ...deciding.map((g) => `  - ${groupWords(g, ctx)}`)];
@@ -109,6 +115,28 @@ function pairWords(data) {
   return out;
 }
 
+/** The comparison the short answer is told from: the first clean one, else the first. */
+const leadOf = (data) => data.compared.find((c) => c.clean) ?? data.compared[0];
+
+/** The pair cases in a few lines: who takes the action, and the deciding groups of the leading comparison. */
+function pairShort(data, opening) {
+  const c = leadOf(data);
+  if (!c) return [opening];
+  const deciding = c.groups.filter((g) => g.decides);
+  if (!c.clean) return [opening, exchangeWords(data, c, deciding)];
+  const ctx = { other: c.hand, row: data.row, action: data.action, river: data.river };
+  const agree = data.compared.filter((x) => x.clean).length;
+  const lead = `Set against ${c.hand}, which does: solved again without the hands below, ${data.hand} plays as ${c.hand} does${agree > 1 ? ` (the same test came out clean against ${agree} of ${data.compared.length} hands)` : ''}.`;
+  return [opening, lead, ...deciding.map((g) => groupLine(g, ctx)), rowLine(deciding[0], ctx)].filter(Boolean);
+}
+
+const SHORT = Object.freeze([
+  (data) => WORDS[0](data),
+  (data) => rangeWords(data),
+  (data) => pairShort(data, `${data.row} never plays "${data.action}" here; it comes from ${list(data.rowsUsing.map((r) => r.row))}.`),
+  (data) => pairShort(data, `${data.row} plays "${data.action}" ${pct(data.shares.row)} of the time, with hands such as ${list(data.doers.slice(0, 3))}.`)
+]);
+
 const WORDS = Object.freeze([(data) => [`The solve plays this hand "${data.action}" ${pct(data.shares.hand)} of the time, so that choice is part of its play.`], rangeWords, rowWords, pairWords]);
 
 /** { data, words } for a conclusion. */
@@ -121,5 +149,5 @@ export function conclusionWords(conclusion, hand) {
     compared: conclusion.compared.map((c) => comparedData(scene, hand, { ...c, k })), ways: conclusion.ways
   };
   data.common = commonGroups(data.compared);
-  return { data, words: WORDS[conclusion.where](data) };
+  return { data, words: SHORT[conclusion.where](data), detail: WORDS[conclusion.where](data) };
 }

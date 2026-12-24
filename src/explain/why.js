@@ -1,6 +1,7 @@
 // The one answer a product shows: why this hand does not take an action, read from the top down.
 // The range's play, the row's play and the hand's play come from the solve as given; what the
-// difference rests on comes from the conclusion loop's re-solves.
+// difference rests on comes from the conclusion loop's re-solves. `words` is the short answer,
+// `detail` every comparison in full. Bets are spoken as a share of the pot.
 import { COMBO_NAMES } from '../cards/combos.js';
 import { levelsOf } from './levels.js';
 
@@ -8,20 +9,43 @@ const SHOWN = 0.03;
 const pct = (x) => `${Math.round(x * 100)}%`;
 const playWords = (play) => Object.entries(play).filter(([, v]) => v >= SHOWN).map(([label, v]) => `${label} ${pct(v)}`).join(', ');
 
+/** A solver label as a player says it: a bet as a share of the pot at the node, a raise without its amount. */
+export function spoken(label, pot) {
+  const [verb, amount] = label.split(' ');
+  if (verb === 'bet' && amount) return `bet ${Math.round(Number(amount) / pot * 100)}% pot`;
+  return verb === 'raise' ? 'raise' : label;
+}
+
+/** Rewrites every solver label in a line as it is spoken. */
+const say = (pot) => (text) => text.replace(/\b(bet|raise) \d+(\.\d+)?/g, (label) => spoken(label, pot));
+
 function handPlay(scene, hand) {
   const { view } = scene;
   return Object.fromEntries(view.actions.map((label, k) => [label, view.probs[hand * view.n + k]]));
 }
 
-/** { hand, situation, play, range, row, conclusion, words } from a scene and its conclusion ({ data, words } or null). */
+function opening(levels, hand, play) {
+  return [
+    `${levels.situation[0].toUpperCase()}${levels.situation.slice(1)}, the whole range plays: ${playWords(levels.range.play)}.`,
+    `Its row, ${levels.row.bar} (${levels.row.hands} hands), plays: ${playWords(levels.row.play)}.`,
+    `${COMBO_NAMES[hand]} plays: ${playWords(play)}.`
+  ];
+}
+
+const NOTHING = Object.freeze(['It takes every action its row uses, so nothing sets it apart here.']);
+
+/**
+ * { hand, situation, play, labels, range, row, conclusion, words, detail } from a scene and its
+ * conclusion ({ data, words, detail } or null). `labels` maps each solver label to its spoken form.
+ */
 export function whyOf(scene, hand, conclusion) {
   const levels = levelsOf(scene, hand);
   const play = handPlay(scene, hand);
-  const words = [
-    `${levels.situation[0].toUpperCase()}${levels.situation.slice(1)}, the whole range plays: ${playWords(levels.range.play)}.`,
-    `Its row, ${levels.row.bar} (${levels.row.hands} hands), plays: ${playWords(levels.row.play)}.`,
-    `${COMBO_NAMES[hand]} plays: ${playWords(play)}.`,
-    ...(conclusion ? conclusion.words : ['It takes every action its row uses, so there is nothing that sets it apart here.'])
-  ];
-  return { hand: COMBO_NAMES[hand], situation: levels.situation, play, range: levels.range, row: levels.row, conclusion: conclusion?.data ?? null, words };
+  const { pot, actions } = scene.view;
+  const top = opening(levels, hand, play);
+  const told = (lines) => [...top, ...lines].map(say(pot));
+  return {
+    hand: COMBO_NAMES[hand], situation: levels.situation, play, labels: Object.fromEntries(actions.map((label) => [label, spoken(label, pot)])),
+    range: levels.range, row: levels.row, conclusion: conclusion?.data ?? null, words: told(conclusion?.words ?? NOTHING), detail: told(conclusion?.detail ?? NOTHING)
+  };
 }

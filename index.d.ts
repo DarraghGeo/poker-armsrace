@@ -3,7 +3,7 @@ import type { Run } from 'poker-flopsolve';
 
 /** A hand as text ('AhKh') or as a combo id (0 to 1325). */
 export type Hand = string | number;
-/** A line of play from the root of the solve, as the solver labels actions: ['check', 'bet 4.13']. */
+/** A line of play from the root of the solve, as the solver labels actions, with each card dealt on the way: ['check', 'bet 4.13', 'call', 'Td']. */
 export type Line = readonly string[];
 /** Shares of play (0 to 1) by action label. */
 export type Play = Record<string, number>;
@@ -35,7 +35,7 @@ export interface Group {
 
 export interface Compared {
   hand: string; clean: boolean; controlAlsoCloses: boolean;
-  exchange: null | { verdict: 'can trade plays' | 'cannot trade plays' | 'unclear'; cost: number; noise: number };
+  exchange: null | { verdict: string; lossHand: number; lossOther: number; slack: number; solved: null | { cost: number; noise: number } };
   verdicts: Record<'strength' | 'cards', string>;
   differs: { fact: string; through: 'strength' | 'cards'; here: string | null; there: string | null; tested: string }[];
   groups: Group[]; audit: unknown;
@@ -57,8 +57,12 @@ export interface Why {
   row: { bar: string; hands: number; play: Play };
   /** Null where the hand takes every action its row uses. */
   conclusion: Conclusion | null;
-  /** The explanation, one line per entry, read from the top down. */
+  /** Each solver label at the node as a player says it ('bet 1.82' -> 'bet 33% pot'). */
+  labels: Record<string, string>;
+  /** The short explanation, one line per entry, read from the top down. */
   words: string[];
+  /** Every comparison in full. */
+  detail: string[];
 }
 
 export interface Sizes {
@@ -69,11 +73,10 @@ export interface Sizes {
 export interface Explainer {
   /** Why `hand` does not take `chosen` (left out: the action of its row it does not take). Re-solves; may take seconds or more. */
   why(hand: Hand, line?: Line, chosen?: string): Why;
-  conclude(hand: Hand, line?: Line, chosen?: string): { data: Conclusion; words: string[] } | null;
   /** Which rows of which range, resized, move the acting range's play at a node. */
   sizes(line?: Line): Sizes;
-  /** The hand's facts, levels and comparisons read from the solve as given (no re-solves unless asked). */
-  explain(hand: Hand, line?: Line, options?: { chosen?: string; test?: boolean; swap?: boolean }): Record<string, unknown>;
+  /** The hand's play, facts, levels and comparisons read from the solve as given (no re-solves). */
+  facts(hand: Hand, line?: Line): Record<string, unknown>;
   swap(hand: Hand, line?: Line): Record<string, unknown>;
   session: unknown;
   close(): void;
@@ -82,7 +85,7 @@ export interface Explainer {
 /** Loads the hand-class tables; await once before anything else. */
 export function ready(): Promise<void>;
 export function createExplainer(source: SpotSource | RunSource, options?: ExplainerOptions): Explainer;
-export function explain(source: SpotSource | RunSource, hand: Hand, line?: Line, options?: ExplainerOptions): Record<string, unknown>;
+export function why(source: SpotSource | RunSource, hand: Hand, line?: Line, chosen?: string): Why;
 export function comboOf(name: string): number;
 export const COMBO_NAMES: readonly string[];
 export const BAR_NAMES: readonly string[];

@@ -2,8 +2,7 @@
 // treat the two compared hands, how they answer the actions, and how the acting row stands against them.
 import { BAR_NAMES } from '../constants.js';
 import { COMBO_NAMES } from '../cards/combos.js';
-import { KIND_NAMES } from '../features/facts.js';
-import { HIGH_CARD_NAMES } from '../features/held.js';
+import { kindName } from '../features/facts.js';
 import { MISSED_NAMES, NO_MISSED_DRAW } from '../features/missed.js';
 
 const SHOWN = 0.05;
@@ -11,16 +10,16 @@ const pct = (x) => `${Math.round(x * 100)}%`;
 const list = (items) => items.join(', ');
 const named = (labels, shares) => (labels && shares ? Object.fromEntries(labels.map((label, i) => [label, shares[i]])) : null);
 
-function whatOf(g) {
-  const kind = KIND_NAMES[g.kind] ?? HIGH_CARD_NAMES[g.highCard] ?? 'no pair';
+function whatOf(board, g) {
+  const kind = kindName(board, g.ids[0]);
   return g.missed < NO_MISSED_DRAW ? `${kind}, ${MISSED_NAMES[g.missed]}` : kind;
 }
 
-/** One tested group as data. `ctx` is { detail, actions: { chosen, own } }. */
+/** One tested group as data. `ctx` is { board, detail, actions: { chosen, own } }. */
 export function groupData(ctx, g) {
   const { detail } = ctx;
   return {
-    what: whatOf(g), row: BAR_NAMES[g.bar], examples: g.ids.slice(0, 4).map((o) => COMBO_NAMES[o]), share: g.share,
+    what: whatOf(ctx.board, g), row: BAR_NAMES[g.bar], examples: g.ids.slice(0, 4).map((o) => COMBO_NAMES[o]), share: g.share,
     blockedBy: [null, 'hand', 'other'][g.blocks], beats: [null, 'hand only', 'other only'][g.beats], beatsHand: g.beatsHand, beatsOther: g.beatsOther,
     answers: { [ctx.actions.chosen]: named(detail.answers.chosen, g.answer.chosen), ...(detail.answers.own ? { [ctx.actions.own]: named(detail.answers.own, g.answer.own) } : {}) },
     distanceWithout: g.distance, decides: detail.deciding.includes(g), rowSide: g.rowSide ?? null
@@ -64,4 +63,16 @@ export function groupWords(g, ctx) {
   const head = `their ${g.what} (${g.row}, ${(g.share * 100).toFixed(1)}% of their range, such as ${list(g.examples)})`;
   const parts = [showdownWords(g, ctx), meetingWords(g, ctx.other), answerWords(g), rowSideWords(g, ctx)].filter(Boolean);
   return `${head}: ${parts.join('; ')}`;
+}
+
+/** A deciding group in one short sentence: what it is, how it treats the two hands, and its answer. */
+export function groupLine(g, ctx) {
+  const parts = [showdownWords(g, ctx), meetingWords(g, ctx.other), answerWords(g)].filter(Boolean);
+  return `Their ${g.what} (${(g.share * 100).toFixed(1)}% of their range): ${parts.join('; ')}.`;
+}
+
+/** The row side of a group as its own sentence, or null. */
+export function rowLine(g, ctx) {
+  const words = rowSideWords(g, ctx);
+  return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : null;
 }

@@ -78,7 +78,7 @@ function comparison(session, node, plan, other) {
   const detail = groupsApart(session, node, { x: plan.hand, y: other }, plan.k);
   for (const group of detail.deciding) group.rowSide = rowSide(plan.ctx, group);
   const clean = detail.deciding.length > 0 && detail.deciding.length <= CLEAN && !detail.control;
-  const exchange = clean ? null : exchangeOf(session, node, plan.hand, other);
+  const exchange = clean ? null : exchangeOf(session, sceneAt(session, node), plan.hand, other);
   return { other, apart, verdicts: Object.fromEntries(WAYS.map((way) => [way, verdictOn(apart, way)])), detail, clean, exchange };
 }
 
