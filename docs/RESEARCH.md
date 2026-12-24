@@ -94,12 +94,15 @@ action. That makes accuracy measurable:
 - **Across spots (later):** the same rule applied to other boards of the same kind. This is where the tool
   becomes predictive, which is a later goal.
 
-### One boundary that needs a decision
+### The opponent's reaction (decided)
 
-The opponent's reaction ("what folds to this bet") is strictly solver knowledge. A player estimates it. The
-proposal: the explanation may describe their reaction only by bar and in plain rules ("against a big bet they
+The opponent's reaction ("what folds to this bet") is strictly solver knowledge. A player estimates it. Decided
+by the owner: the explanation may describe their reaction by bar and in plain rules ("against a big bet they
 continue with Top pair or better and their draws"), and only where the solve confirms the rule. It never names
 their exact continuing range.
+
+This means the tool also has to produce, for each node, a bar-level summary of how the other player responds to
+each action, and check that the summary reproduces their actual play well enough to be quoted.
 
 ---
 
