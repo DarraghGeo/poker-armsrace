@@ -66,8 +66,15 @@ function rowWords(data) {
   return out;
 }
 
+/** What the group test found where it was not a clean reason. */
+function foundWords(c, deciding) {
+  if (!deciding.length) return `no set of their hands, removed, brought the two together (${c.groups.length} groups tested)`;
+  if (c.controlAlsoCloses) return 'removing unrelated hands of the same weight brought the two together as well, so no group can be named';
+  return `${deciding.length} groups of their hands were needed to bring the two together`;
+}
+
 function exchangeWords(c, deciding) {
-  const found = deciding.length ? `${deciding.length} groups of their hands were needed to bring the two together` : `no set of their hands brought the two together (${c.groups.length} groups tested)`;
+  const found = foundWords(c, deciding);
   if (!c.exchange) return `Against ${c.hand}: ${found}.`;
   const cost = `${Math.abs(c.exchange.cost).toFixed(1)}% of the pot per hand, give or take ${c.exchange.noise.toFixed(1)}`;
   if (c.exchange.verdict === 'can trade plays') return `Against ${c.hand}: ${found}, and the two can trade plays at no cost to the range (${cost}). The solve needs some hands of this kind on each side, not these two in particular.`;
