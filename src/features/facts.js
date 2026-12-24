@@ -16,23 +16,27 @@ const KIND_NAMES = Object.freeze([
   'flush draw', 'open-ended straight draw', 'gutshot', 'ace high', 'king high', 'no pair, no draw'
 ]);
 
-const fact = (key, names, column) => Object.freeze({ key, names, column });
+/**
+ * `through` says how a fact can change a hand's worth: 'strength' (which of their hands it beats) or
+ * 'cards' (which of their hands it makes less likely). It names the test that can confirm the fact.
+ */
+const fact = (key, names, column, through = 'strength') => Object.freeze({ key, names, column, through });
 
 export const FACTS = Object.freeze([
   fact('bar', BAR_NAMES, (s) => s.board.bars),
   fact('kind', KIND_NAMES, (s) => s.board.kind),
   fact('highCard', HIGH_CARD_NAMES, (s) => s.board.highCard),
   fact('kicker', KICKER_NAMES, (s) => s.board.kicker),
-  fact('overcards', OVERCARD_NAMES, (s) => s.board.overcards),
+  fact('overcards', OVERCARD_NAMES, (s) => s.board.overcards, 'cards'),
   fact('draw', DRAW_NAMES, (s) => s.board.draw),
   fact('backdoors', BACKDOOR_NAMES, (s) => s.board.backdoors),
-  fact('suitCard', SUIT_CARD_NAMES, (s) => s.board.suitCard),
-  fact('missedDraw', MISSED_NAMES, (s) => s.board.missed),
+  fact('suitCard', SUIT_CARD_NAMES, (s) => s.board.suitCard, 'cards'),
+  fact('missedDraw', MISSED_NAMES, (s) => s.board.missed, 'cards'),
   fact('place', PLACE_NAMES, (s) => s.place),
   fact('standing', STANDING_BANDS, (s) => s.standingBand),
-  fact('blocksTheirStrong', BLOCK_NAMES, (s) => s.blocks.strong),
-  fact('blocksTheirWeak', BLOCK_NAMES, (s) => s.blocks.weak),
-  fact('blocksTheirMissedDraws', BLOCK_NAMES, (s) => s.blocks.missed)
+  fact('blocksTheirStrong', BLOCK_NAMES, (s) => s.blocks.strong, 'cards'),
+  fact('blocksTheirWeak', BLOCK_NAMES, (s) => s.blocks.weak, 'cards'),
+  fact('blocksTheirMissedDraws', BLOCK_NAMES, (s) => s.blocks.missed, 'cards')
 ]);
 
 /** A fact's value for a hand in words, or null where it does not apply. */

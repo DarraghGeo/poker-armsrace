@@ -50,9 +50,32 @@ function separating(scene, hand, doers) {
   for (const item of FACTS) {
     const column = item.column(scene);
     const { common, differ } = contrastOn(column, reach, doers, hand);
-    if (differ >= SEPARATES) out.push({ fact: item.key, here: valueOf(scene, item, hand), there: item.names[common] ?? null });
+    if (differ >= SEPARATES) out.push({ fact: item.key, through: item.through, here: valueOf(scene, item, hand), there: item.names[common] ?? null });
   }
   return out;
+}
+
+/** A removal closes the gap when the two hands then play within this share of their distance apart. */
+const CLOSES = 0.5;
+
+const closes = (test, apart) => test.removed > 0 && test.distance <= CLOSES * apart.distance;
+
+/** What the tests say about one way (strength or cards) two hands can differ. */
+function verdictOn(apart, through) {
+  if (!apart || !(apart.distance > 0)) return 'untested';
+  if (closes(apart.control, apart)) return 'unclear: any removal of that size closes the gap';
+  if (closes(apart[through], apart)) return 'confirmed';
+  if (closes(apart.both, apart)) return 'cannot be separated from the other way here';
+  return apart[through].removed > 0 ? 'not the reason' : 'untested';
+}
+
+/**
+ * Marks each separating fact by the test of the way it works: 'confirmed' where removing the hands
+ * that tell the two apart that way alone brings their plays together; 'not the reason' where it
+ * does not; 'cannot be separated...' where only the hands that tell them apart both ways do it.
+ */
+export function marked(separates, apart) {
+  return separates.map((entry) => ({ ...entry, tested: verdictOn(apart, entry.through) }));
 }
 
 /** The rows that use action k: { bar, share }. */
@@ -86,5 +109,5 @@ export function versusOf(scene, hand, chosen) {
   const shares = { hand: view.probs[hand * view.n + k], row: playOf(view, row)[k], range: playOf(view, ids)[k] };
   const doers = doersOf(view, row, k).filter((h) => h !== hand);
   const separates = doers.length ? separating(scene, hand, doers) : [];
-  return { chosen, shares, where: WHERE_NAMES[whereOf(shares)], rows: rowsUsing(scene, ids, k), doers: doers.slice(0, DOERS_KEPT).map((h) => COMBO_NAMES[h]), separates };
+  return { chosen, shares, where: WHERE_NAMES[whereOf(shares)], rows: rowsUsing(scene, ids, k), doers: doers.slice(0, DOERS_KEPT).map((h) => COMBO_NAMES[h]), nearest: doers[0] ?? null, separates };
 }

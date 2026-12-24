@@ -82,3 +82,15 @@ test('a passed run is explained and re-solved by its own recipe', () => {
   explainer.close();
   run.close();
 });
+
+test('re-solve tests leave the solve being read as it was', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const before = JSON.stringify(explainer.explain('QhJd').play);
+  const range = Array.from(explainer.session.solution.reachAt(0, 0, 1)).join();
+  const sizes = explainer.sizes();
+  explainer.explain('QhJd', [], { chosen: Object.keys(sizes.play)[1], test: true });
+  assert.equal(Array.from(explainer.session.run.snapshot().reachAt(0, 0, 1)).join(), range);
+  assert.equal(JSON.stringify(explainer.explain('QhJd').play), before);
+  assert.ok(sizes.moves.length + sizes.still > 0);
+  explainer.close();
+});

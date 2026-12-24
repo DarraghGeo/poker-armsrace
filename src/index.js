@@ -1,12 +1,15 @@
 // poker-armsrace: why a GTO solution plays a hand the way it does, in terms a player can see at the table.
-import { comboOf } from './cards/combos.js';
+import { COMBO_NAMES, comboOf } from './cards/combos.js';
 import { resultOf } from './explain/result.js';
 import { swapWords } from './explain/swap.js';
-import { versusOf } from './explain/versus.js';
+import { sizesWords } from './explain/sizes.js';
+import { marked, versusOf } from './explain/versus.js';
 import { sceneAt } from './pipeline.js';
 import { adoptRun, closeSession, openSession, settle } from './solve/session.js';
 import { isDecision, nodeAt } from './solve/walk.js';
 import { normalizeSpot } from './spot/normalize.js';
+import { apartOf } from './verify/apart.js';
+import { sizeDrivers } from './verify/sizes.js';
 import { swapOf } from './verify/swap.js';
 
 export { BAR, BAR_NAMES, PLACE, STANDING } from './constants.js';
@@ -29,14 +32,27 @@ function decisionAt(session, line) {
 }
 
 /**
+ * The chosen action beside the solve. With `test`, the hand is compared with the heaviest hand of
+ * its row that takes the action: each way the two can differ is taken out and the spot solved
+ * again, and every separating fact is marked by whether its way closes the gap.
+ */
+function versusIn(session, node, combo, options) {
+  const versus = versusOf(sceneAt(session, node, options.stages), combo, options.chosen);
+  if (!options.test || versus.nearest === null) return versus;
+  const apart = apartOf(session, node, combo, versus.nearest);
+  return { ...versus, comparedWith: COMBO_NAMES[versus.nearest], separates: marked(versus.separates, apart), audit: apart };
+}
+
+/**
  * A hand's result. With `options.chosen` (an action's label), `versus` sets that action beside the
- * solve; with `options.swap`, the swap test's findings are joined as `swap`.
+ * solve, and with `options.test` its separating facts are tested by re-solving; with
+ * `options.swap`, the swap test's findings are joined as `swap`.
  */
 function explainIn(session, hand, line, options) {
-  const scene = sceneAt(session, decisionAt(session, line), options.stages);
-  const result = resultOf(scene, comboId(hand));
+  const node = decisionAt(session, line);
+  const result = resultOf(sceneAt(session, node, options.stages), comboId(hand));
   if (!result.inRange) return result;
-  if (options.chosen) result.versus = versusOf(scene, comboId(hand), options.chosen);
+  if (options.chosen) result.versus = versusIn(session, node, comboId(hand), options);
   if (options.swap) result.swap = swapIn(session, hand, line, options.labIterations);
   return result;
 }
@@ -55,7 +71,7 @@ function sessionFor(source, options) {
 /**
  * Answers for many hands and lines of one spot (after `await ready()`). source: { run, options }, a
  * poker-flopsolve run the caller has solved and the createRun options it was made with, or a spot { board, pot, stack, oop, ip, betting } to
- * solve here. options: { stop, labIterations, solve, stages }. Returns { explain(hand, line, { chosen, swap }), swap(hand, line), session, close() }.
+ * solve here. options: { stop, labIterations, solve, stages }. Returns { explain(hand, line, { chosen, test, swap }), sizes(line), swap(hand, line), session, close() }.
  */
 export function createExplainer(source, options = {}) {
   const session = sessionFor(source, options);
@@ -63,6 +79,7 @@ export function createExplainer(source, options = {}) {
     session,
     explain: (hand, line = [], more = {}) => explainIn(session, hand, line, { ...options, ...more }),
     swap: (hand, line = []) => swapIn(session, hand, line, options.labIterations),
+    sizes: (line = []) => sizesWords(sizeDrivers(session, decisionAt(session, line))),
     close: () => closeSession(session)
   };
 }

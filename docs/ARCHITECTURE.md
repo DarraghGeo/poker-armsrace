@@ -96,8 +96,22 @@ the hand, its row and the range use that action; where the choice parts from the
 it, the row does not, or other hands of the row do); which rows use it; which hands of the row take it; and the
 facts on which those hands differ from this one.
 
-Not built yet: why the range uses the sizes it does. The row leans are reported, but the reason is not tested
-(for example by resizing a row and re-solving).
+## Tests by re-solving with a changed range
+
+A variant is the session's spot defined again with a changed range and solved from the start by the session's
+recipe. It is its own spot: a run made on the session's spot shares that spot's ranges, so changing them there
+would change the solve being read (a test guards this).
+
+- **Why the range uses its sizes** (`explainer.sizes(line)`): every row of each range is made half as long, and
+  twice as long, and the acting range's play is read again. The result lists the resizes that move the play,
+  largest first, with each action's change in share.
+- **Why two hands play apart** (`explain(hand, line, { chosen, test: true })`): on the river two hands can
+  differ only in which of the other range's hands each beats (strength) and which each makes less likely (cards).
+  The hand is compared with the heaviest hand of its row that takes the chosen action. The other range's hands
+  that tell the two apart by strength only, by cards only, and by both, are removed in turn, plus a control
+  removal of the same size that tells them apart in no way. A separating fact is confirmed when removing its
+  way alone brings the two plays together and the control does not. The verdict is per way, not per fact: every
+  fact that works through a confirmed way is marked confirmed. River only.
 
 ## The reasons chain and what its rule claims
 
