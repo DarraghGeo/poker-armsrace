@@ -1,18 +1,38 @@
-// How well a fact sorts a group of hands by a target (a hand's edge for an action): the share of the
-// target's weighted spread that grouping the hands by the fact's value accounts for. Internal.
+// How well a fact sorts a group of hands by their play: the share of the play's weighted spread,
+// summed over every action, that grouping the hands by the fact's value accounts for. Internal.
 
-/** Weighted mean and spread (variance) of target over ids. */
-export function spreadOf(ids, weight, target) {
-  let mass = 0;
+/** One target's weighted sum and sum of squares over ids. */
+function moments(ids, weight, target) {
   let sum = 0;
   let squares = 0;
   for (const h of ids) {
-    mass += weight[h];
     sum += weight[h] * target[h];
     squares += weight[h] * target[h] * target[h];
   }
-  const mean = mass > 0 ? sum / mass : 0;
-  return { mass, mean, variance: mass > 0 ? Math.max(0, squares / mass - mean * mean) : 0 };
+  return { sum, squares };
+}
+
+function massOf(ids, weight) {
+  let mass = 0;
+  for (const h of ids) mass += weight[h];
+  return mass;
+}
+
+/**
+ * { mass, variance, mean } of a group. data: { weight, targets, lead }: one column per action, and
+ * the action whose mean is reported. The variance is summed over the targets.
+ */
+export function spreadOf(ids, data) {
+  const mass = massOf(ids, data.weight);
+  if (!(mass > 0)) return { mass: 0, variance: 0, mean: 0 };
+  let variance = 0;
+  let mean = 0;
+  for (let k = 0; k < data.targets.length; k++) {
+    const { sum, squares } = moments(ids, data.weight, data.targets[k]);
+    variance += Math.max(0, squares / mass - (sum / mass) ** 2);
+    if (k === data.lead) mean = sum / mass;
+  }
+  return { mass, variance, mean };
 }
 
 /** The ids of each value of a column. */
@@ -25,16 +45,13 @@ function groupsOf(ids, column) {
   return groups;
 }
 
-/**
- * { share, means }: the share of the target's spread the column accounts for (0 to 1), and each
- * value's { mean, mass }. data: { weight, target }.
- */
+/** { share, means, whole }: the share of the play's spread the column accounts for (0 to 1), and each value's spread. */
 export function sortingOf(ids, column, data) {
-  const whole = spreadOf(ids, data.weight, data.target);
+  const whole = spreadOf(ids, data);
   const means = new Map();
   let within = 0;
   for (const [value, members] of groupsOf(ids, column)) {
-    const part = spreadOf(members, data.weight, data.target);
+    const part = spreadOf(members, data);
     means.set(value, part);
     within += part.mass * part.variance;
   }

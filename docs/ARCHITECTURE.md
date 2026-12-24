@@ -82,6 +82,19 @@ Enforced by `npm run lint` (`eslint.config.js`):
 
 Also: one job per file, shared logic in one place, and every tunable number a named constant with a comment.
 
+## The reasons chain and what its rule claims
+
+From the hand's bar, the chain picks the fact that best sorts the bar's hands by how they play (every action's
+share), then the best within the hands sharing that value, and so on. It ends on a group of hands. The rule's
+claim is that group's play, as shares ("these hands check 60%, bet small 30%"), not a single action: where play
+is spread over several actions, "the most played action" flips between hands that play almost alike.
+
+Each result carries two distances (0 to 1, half the summed difference in action shares):
+
+- `rule.away`: how far the hand's own play is from its rule group's play.
+- `rule.twinsAway`: how far it is from the hands that match it on every fact. No rule made of these facts can
+  come closer, so this is what the facts leave unexplained for this hand in this solve.
+
 ## The swap test
 
 `explainer.swap(hand, line)` asks whether a hand is needed for the action it takes. It runs in the session's

@@ -90,6 +90,7 @@ test('reasons are table facts, and the rule is checked against its hands', () =>
   }
   assert.ok(result.rule.hands.includes('KhJh'));
   assert.ok(result.rule.hands.length >= 6);
-  assert.ok(result.rule.fits >= 0 && result.rule.fits <= 1);
-  assert.ok(result.rule.action in result.play);
+  assert.ok(result.rule.away >= 0 && result.rule.away <= 1);
+  assert.ok(result.rule.twinsAway >= 0 && result.rule.twinsAway <= 1);
+  assert.deepEqual(Object.keys(result.rule.play), Object.keys(result.play));
 });
