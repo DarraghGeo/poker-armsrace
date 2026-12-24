@@ -7,6 +7,7 @@ import { COMBOS } from '../constants.js';
 import { FACTS } from '../features/facts.js';
 import { sceneAt } from '../pipeline.js';
 import { lockHands, unlockNode } from '../solve/lock.js';
+import { rangeValue } from '../solve/node.js';
 import { LAB_STOP, labOf, settle } from '../solve/session.js';
 import { argmaxRow } from '../util/arrays.js';
 
@@ -15,6 +16,8 @@ const REPLACED = 0.5;
 /** A taker took up at least this share of what was given up. */
 const TAKER_SHARE = 0.02;
 const TAKERS_KEPT = 12;
+/** A swap is called free only where the noise on its cost is at most this (% of pot); wider, it is unclear. */
+const FREE_WITHIN = 0.5;
 /** The hand's second action is the one it is held to if it plays it at least this much. */
 const PLAYED = 0.05;
 /**
@@ -91,51 +94,73 @@ function replacement(shift, twins) {
   return { givenUp, takenUp, takers: takers.slice(0, TAKERS_KEPT) };
 }
 
-function verdictOf(cost, floor, moved) {
+function verdictOf(cost, noise, moved) {
   const replaced = moved.givenUp > 0 && moved.takenUp >= REPLACED * moved.givenUp;
-  if (replaced) return cost >= -floor ? SWAP.FREE : SWAP.COSTLY;
-  return cost < -2 * floor ? SWAP.NEEDED : SWAP.UNCLEAR;
+  if (cost < -noise) return replaced ? SWAP.COSTLY : SWAP.NEEDED;
+  return replaced && noise <= FREE_WITHIN ? SWAP.FREE : SWAP.UNCLEAR;
+}
+
+/** The lab's state as read now: the node's scene, the acting range's worth and the solve's error. */
+function readingAt(lab, node) {
+  const scene = sceneAt(lab, node);
+  return { scene, range: rangeValue(lab, scene.view.player), error: lab.exploitability };
 }
 
 /** The node as the lab plays it with no lock, read once and kept. */
 function baselineAt(lab, node, stop) {
   if (lab.baselines.has(node)) return lab.baselines.get(node);
   if (lab.unsettled) settle(lab, stop).unsettled = false;
-  lab.baselines.set(node, sceneAt(lab, node));
+  lab.baselines.set(node, readingAt(lab, node));
   return lab.baselines.get(node);
 }
 
-/** Holds `held` to the plan's other action, solves around them, reads the node and lifts the lock. */
-function lockedView(lab, plan, held) {
+/** Holds `held` to the plan's other action, solves around them, reads the lab and lifts the lock. */
+function lockedReading(lab, plan, held) {
   lockHands(lab.run, plan.node, held, plan.to);
-  const after = sceneAt(settle(lab, plan.stop), plan.node).view;
+  const after = readingAt(settle(lab, plan.stop), plan.node);
   unlockNode(lab.run, plan.node);
   lab.unsettled = true;
   return after;
 }
 
-/** One trial: { held, cost, givenUp, takenUp, takers, verdict } for holding `held` to the other action. */
+/**
+ * The range's loss from a lock, per held hand: { cost, noise } in % of the pot at the node. The
+ * range's change at the root is spread over the weight that was held; the noise is both solves'
+ * error on the same scale, so a cost inside it cannot be told from zero.
+ */
+function rangeCost(before, after, held) {
+  const reach = before.scene.view.reach[before.scene.view.player];
+  let weight = 0;
+  for (const h of held) weight += reach[h];
+  const perHeld = (before.range.mass / weight) * (before.range.pot / before.scene.view.pot);
+  return { cost: (after.range.value - before.range.value) * perHeld, noise: (before.error + after.error) * perHeld };
+}
+
+/** One trial: { held, cost, noise, ownCost, givenUp, takenUp, takers, verdict } for holding `held` to the other action. */
 function trial(lab, plan, held) {
-  const before = plan.scene.view;
-  const after = lockedView(lab, plan, held);
-  const moved = replacement(shifts(before, after, plan.action), held);
-  const cost = valueChange(before, after, held);
-  return { held, cost, ...moved, verdict: verdictOf(cost, plan.scene.floor, moved) };
+  const before = plan.base.scene.view;
+  const after = lockedReading(lab, plan, held);
+  const moved = replacement(shifts(before, after.scene.view, plan.action), held);
+  const loss = rangeCost(plan.base, after, held);
+  const ownCost = valueChange(before, after.scene.view, held);
+  return { held, ...loss, ownCost, ...moved, verdict: verdictOf(loss.cost, loss.noise, moved) };
 }
 
 /**
- * The swap test for a hand at a node, in two trials: the hand alone held to its next-best action,
- * then all its twins. Returns { scene, action, to, floor, alone, twins }; a trial's cost is the held
- * hands' change in value (% of pot) and its verdict a SWAP. `twins` is null where the hand has none.
+ * The swap test for a hand at a node, in two trials: the hand alone held to its other action, then
+ * all its twins. Returns { scene, action, to, alone, twins }. A trial's cost is what the range loses
+ * per held hand (% of the pot at the node), `ownCost` the held hands' own change in value, and its
+ * verdict a SWAP. `twins` is null where the hand has none.
  */
 export function swapOf(session, node, hand, labStop) {
   const stop = { ...LAB_STOP, ...labStop };
   const lab = labOf(session, stop);
-  const scene = baselineAt(lab, node, stop);
-  const action = argmaxRow(scene.view.probs, hand, scene.view.n);
-  const plan = { node, scene, action, to: otherAction(scene.view, hand, action), stop };
-  const group = twinsOf(scene, hand);
+  const base = baselineAt(lab, node, stop);
+  const { view } = base.scene;
+  const action = argmaxRow(view.probs, hand, view.n);
+  const plan = { node, base, action, to: otherAction(view, hand, action), stop };
+  const group = twinsOf(base.scene, hand);
   const alone = trial(lab, plan, [hand]);
   const twins = group.length > 1 ? trial(lab, plan, group) : null;
-  return { scene, action, to: plan.to, floor: scene.floor, alone, twins };
+  return { scene: base.scene, action, to: plan.to, alone, twins };
 }

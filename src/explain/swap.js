@@ -28,7 +28,7 @@ function trialWords(scene, hand, trial) {
     verdict: VERDICT_NAMES[trial.verdict],
     takers: names(trial.takers),
     ...factsAcross(scene, hand, trial.takers),
-    audit: { cost: trial.cost, givenUp: trial.givenUp, takenUp: trial.takenUp }
+    audit: { cost: trial.cost, noise: trial.noise, ownCost: trial.ownCost, givenUp: trial.givenUp, takenUp: trial.takenUp }
   };
 }
 
@@ -40,7 +40,6 @@ export function swapWords(swap, hand) {
     action: scene.view.actions[swap.action],
     heldTo: scene.view.actions[swap.to],
     alone: trialWords(scene, hand, swap.alone),
-    twins: trialWords(scene, hand, swap.twins),
-    audit: { floor: swap.floor }
+    twins: trialWords(scene, hand, swap.twins)
   };
 }

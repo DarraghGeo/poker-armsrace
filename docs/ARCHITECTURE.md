@@ -90,6 +90,14 @@ held to its other action and the rest is solved around it; then the same for all
 match it on every fact). Each trial reports who took the action over, what those hands share with the hand,
 and one of four verdicts: interchangeable, replaceable at a cost, needed, unclear.
 
+The cost is what the acting range loses at the root, spread over the weight that was held. A held hand's own
+change in value is kept in the audit only: when hands are held the opponent has many equally good replies,
+so one hand's loss can be value moved to other hands of the range, while the range's loss has one right
+answer. Its noise is both solves' exploitability on the same scale. One held hand is a small share of a wide
+range, so its noise is wide and its verdict often unclear; the twins' trial is much tighter.
+
+`explainer.explain(hand, line, { swap: true })` joins the test to the hand's result as `swap`.
+
 Lab solves stop on `LAB_STOP`, which is far tighter than a solve that is only read: a single hand's value
 settles much later than the range's exploitability. On a wide river spot the results were unstable at 300
 iterations and steady from about 2000.
@@ -99,5 +107,5 @@ iterations and steady from about 2000.
 - The value breakdown and matched pairs (`docs/RESEARCH.md`, section 4).
 - Turn and flop boards: nodes are read on the first stored board only, which is correct for river spots.
 - The swap test is too slow for wide turn and flop spots as it stands (each trial is a full re-solve).
-- `explain` and `swap` are separate: the reasons chain does not yet use the swap test's verdicts.
+- The reasons chain does not yet use the swap test's verdicts or takers.
 - The chain is recomputed per hand; hands of one bar share most of that work and it should be cached.

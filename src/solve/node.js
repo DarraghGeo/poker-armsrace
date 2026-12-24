@@ -60,3 +60,30 @@ export function readNode(session, node) {
   for (let k = 0; k < n; k++) fillAction(session, view, k, scale);
   return view;
 }
+
+/** A player's reach-weighted mean of a per-hand column, skipping hands with no value. */
+function meanOver(reach, value) {
+  let mass = 0;
+  let sum = 0;
+  for (let h = 0; h < COMBOS; h++) {
+    if (!(reach[h] > 0) || !Number.isFinite(value[h])) continue;
+    mass += reach[h];
+    sum += reach[h] * value[h];
+  }
+  return { mass, mean: mass > 0 ? sum / mass : 0 };
+}
+
+/**
+ * { value, mass }: what a player's whole range is worth at the root, in % of the starting pot, and
+ * the range's weight. Unlike one hand's value, this has a single right answer at a solution.
+ */
+export function rangeValue(session, player) {
+  const { solution, run } = session;
+  const reach = [solution.reachAt(0, 0, 0), solution.reachAt(0, 0, 1)];
+  const mass = unblockedMass(reach[1 - player]);
+  const raw = run.solver.valuesAt(0, 0, player, reach[player], reach[1 - player], null, 0);
+  const scale = 100 / (run.solver.ctx.runoutWeight[0] * potAt(session, 0));
+  const perHand = Float64Array.from(raw, (x, h) => (mass[h] > 0 ? x / mass[h] * scale : NaN));
+  const { mean, mass: weight } = meanOver(reach[player], perHand);
+  return { value: mean, mass: weight, pot: potAt(session, 0) };
+}

@@ -51,8 +51,19 @@ test('swap test: the best hand is needed; one bluff is interchangeable with its 
   explainer.close();
   assert.equal(value.alone.verdict, 'needed');
   assert.ok(value.alone.audit.cost < -10);
+  assert.ok(Math.abs(value.alone.audit.cost - value.alone.audit.ownCost) < 2);
   assert.equal(bluff.alone.verdict, 'interchangeable');
   assert.ok(bluff.alone.takers.every((name) => /^Q.J.$/.test(name)));
   assert.equal(bluff.alone.shared.bar, 'Air');
   assert.equal(bluff.twins.verdict, 'needed');
+});
+
+test('explain joins the swap test when asked', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const plain = explainer.explain('QhJd');
+  const joined = explainer.explain('QhJd', [], { swap: true });
+  explainer.close();
+  assert.equal(plain.swap, undefined);
+  assert.equal(joined.swap.alone.verdict, 'interchangeable');
+  assert.deepEqual(joined.facts, plain.facts);
 });

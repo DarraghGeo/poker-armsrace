@@ -27,8 +27,11 @@ function decisionAt(session, line) {
   return node;
 }
 
-function explainIn(session, hand, line, stages) {
-  return resultOf(sceneAt(session, decisionAt(session, line), stages), comboId(hand));
+/** A hand's result; with `options.swap`, the swap test's findings are joined to it as `swap`. */
+function explainIn(session, hand, line, options) {
+  const result = resultOf(sceneAt(session, decisionAt(session, line), options.stages), comboId(hand));
+  if (!options.swap || !result.inRange) return result;
+  return { ...result, swap: swapIn(session, hand, line, options.labStop) };
 }
 
 /** The swap test for a hand: re-solves in the session's lab run, so it costs solves, not lookups. */
@@ -45,13 +48,13 @@ function sessionFor(source, options) {
 /**
  * Answers for many hands and lines of one spot (after `await ready()`). source: { run }, a
  * poker-flopsolve run the caller has solved, or a spot { board, pot, stack, oop, ip, betting } to
- * solve here. options: { stop, labStop, solve, stages }. Returns { explain(hand, line), swap(hand, line), session, close() }.
+ * solve here. options: { stop, labStop, solve, stages }. Returns { explain(hand, line, { swap }), swap(hand, line), session, close() }.
  */
 export function createExplainer(source, options = {}) {
   const session = sessionFor(source, options);
   return {
     session,
-    explain: (hand, line = []) => explainIn(session, hand, line, options.stages),
+    explain: (hand, line = [], more = {}) => explainIn(session, hand, line, { ...options, ...more }),
     swap: (hand, line = []) => swapIn(session, hand, line, options.labStop),
     close: () => closeSession(session)
   };
