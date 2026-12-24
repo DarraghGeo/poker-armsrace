@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ready } from '../src/index.js';
+
+await ready();
 import { PLACE, comboOf, placesOf, ruleOfTwoAndFour, tableOuts } from '../src/index.js';
 import { cardsOf } from '../src/cards/combos.js';
 import { boardFeatures } from '../src/features/board.js';
@@ -29,4 +32,6 @@ test('thirds of a bar by weight', () => {
   assert.deepEqual(Array.from(place.subarray(0, 6)), [2, 2, 1, 1, 0, 0]);
   assert.equal(place[5], PLACE.STRONGEST);
   assert.equal(place[100], 255);
+  strength.fill(1);
+  assert.deepEqual(Array.from(placesOf(bars, weight, strength).subarray(0, 6)), [1, 1, 1, 1, 1, 1]);
 });

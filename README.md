@@ -2,15 +2,16 @@
 
 Explains why a GTO solution plays a hand the way it does, in terms a player can see at the table.
 
-Status: scaffold. It solves a spot, reads a decision into flat per-combo columns, places every hand in its bar,
+Status: scaffold. It solves a spot, reads a decision into flat per-combo columns, places every hand in its bar, gives its equity, standing band and place in the bar,
 and measures how firmly the solve fixes each hand's play. It does not produce explanations yet.
 
 - `docs/RESEARCH.md`: what an accurate explanation requires, and the plan.
 - `docs/ARCHITECTURE.md`: how the code is laid out and the rules it follows.
 
 ```js
-import { createExplainer } from 'poker-armsrace';
+import { createExplainer, ready } from 'poker-armsrace';
 
+await ready();
 const explainer = createExplainer({
   board: 'Ks7d2c3h9s', pot: 10, stack: 40,
   oop: 'AA,KK,77,AK,KQ', ip: 'KK,99,AK,KJ,KT',

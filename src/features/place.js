@@ -9,15 +9,24 @@ function membersByBar(bars, weight) {
   return members;
 }
 
-/** Cuts one bar's hands, already sorted strongest first, into thirds by weight. */
-function cutInThirds(ids, weight, place) {
+/** The weight of the run of equally strong hands starting at `from`, and where the run ends. */
+function tiedRun(ids, from, col) {
+  let end = from;
+  let mass = 0;
+  while (end < ids.length && col.strength[ids[end]] === col.strength[ids[from]]) mass += col.weight[ids[end++]];
+  return { end, mass };
+}
+
+/** Cuts one bar's hands, sorted strongest first, into thirds by weight. Equally strong hands share a place. */
+function cutInThirds(ids, col, place) {
   let total = 0;
-  for (const h of ids) total += weight[h];
+  for (const h of ids) total += col.weight[h];
   let seen = 0;
-  for (const h of ids) {
-    const mid = seen + weight[h] / 2;
-    place[h] = Math.min(2, Math.floor(3 * mid / total));
-    seen += weight[h];
+  for (let i = 0; i < ids.length;) {
+    const run = tiedRun(ids, i, col);
+    const third = Math.min(2, Math.floor(3 * (seen + run.mass / 2) / total));
+    while (i < run.end) place[ids[i++]] = third;
+    seen += run.mass;
   }
 }
 
@@ -26,7 +35,7 @@ export function placesOf(bars, weight, strength) {
   const place = new Uint8Array(COMBOS).fill(NO_PLACE);
   for (const ids of membersByBar(bars, weight)) {
     ids.sort((x, y) => strength[y] - strength[x]);
-    cutInThirds(ids, weight, place);
+    cutInThirds(ids, { weight, strength }, place);
   }
   return place;
 }

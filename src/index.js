@@ -7,6 +7,8 @@ import { normalizeSpot } from './spot/normalize.js';
 
 export { BAR, BAR_NAMES, PLACE, STANDING } from './constants.js';
 export { COMBO_NAMES, comboOf } from './cards/combos.js';
+export { ready } from './cards/rangeman.js';
+export { STANDING_BANDS, bandOf, equityOf } from './features/equity.js';
 export { barsOf } from './features/bars.js';
 export { placesOf } from './features/place.js';
 export { ruleOfTwoAndFour, tableOuts } from './features/draws.js';
@@ -21,7 +23,7 @@ function explainIn(session, hand, line, stages) {
 }
 
 /**
- * Solves a spot once and answers for many hands and lines. spot: { board, pot, stack, oop, ip,
+ * Solves a spot once (after `await ready()`) and answers for many hands and lines. spot: { board, pot, stack, oop, ip,
  * betting }; options: { stop, solve, stages }. Returns { explain(hand, line), session, close() }.
  */
 export function createExplainer(spot, options = {}) {

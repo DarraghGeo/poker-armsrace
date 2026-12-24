@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ready } from '../src/index.js';
+
+await ready();
 import { BAR, barsOf, comboOf } from '../src/index.js';
 import { cardsOf } from '../src/cards/combos.js';
 
@@ -40,7 +43,7 @@ test('five cards: fourth pair and underpairs are low pairs', () => {
 test('the board\'s own hand is not the player\'s', () => {
   assert.equal(bar('7s7d7c2h3s', 'AhKh'), BAR.AIR);
   assert.equal(bar('7s7d7c2h3s', 'AhAd'), BAR.TWO_PAIR_PLUS);
-  assert.equal(bar('2s5s8sJsKs', 'AhAd'), BAR.OVERPAIR);
+  assert.equal(bar('2s5s8sJsKs', 'AhAd'), BAR.AIR);
   assert.equal(bar('2s5s8sJsKs', 'AsQd'), BAR.TWO_PAIR_PLUS);
 });
 

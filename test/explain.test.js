@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ready } from '../src/index.js';
+
+await ready();
 import { STANDING, createExplainer } from '../src/index.js';
 
 const RIVER = {
@@ -14,6 +17,11 @@ test('a river spot end to end', () => {
     assert.ok(explainer.session.exploitability <= 0.05);
     const set = explainer.explain('7h7c');
     assert.equal(set.facts.bar, 'Two pair+');
+    assert.equal(set.facts.standing, 'way ahead');
+    assert.equal(explainer.explain('6h5h').facts.standing, 'way behind');
+    assert.equal(explainer.explain('AhAd').facts.place, 'middle third');
+    assert.equal(explainer.explain('AhKh').facts.place, 'strongest third');
+    assert.equal(explainer.explain('KhQh').facts.place, 'weakest third');
     assert.equal(set.audit.play.length, set.audit.actions.length);
     assert.ok(Math.abs(set.audit.play.reduce((a, b) => a + b, 0) - 1) < 1e-4);
     assert.ok(Math.min(...set.audit.gaps) === 0);

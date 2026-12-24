@@ -1,75 +1,55 @@
-// Each combo's bar on a board. A bar is read from the hand's own cards against the board's ranks:
-// - a hand that makes trips or better beyond what the board gives everyone is Two pair+;
-// - two pair is Two pair+ on an unpaired board; on a paired board it plays as the pair it holds;
-// - a held pair goes by where it sits among the board's ranks; two held pairs go by the higher;
-// - everything else is Air.
-import { evaluateCards, categoryOf } from 'poker-flopsolve';
-import { BAR, CATEGORY, COMBOS, NO_BAR } from '../constants.js';
-import { cardA, cardB, liveCombos, rankOf } from '../cards/combos.js';
+// Each combo's bar on a board, as the butterfly chart draws it. The hand classes are poker-rangeman's
+// (Board.handClasses, strongest first); each bar takes a run of them. Two pair on a paired board
+// plays as the pair the hand holds, read from poker-extval's pair flags.
+import { Board } from 'poker-rangeman/core';
+import { formatCard } from 'poker-flopsolve';
+import { BAR, COMBOS, NO_BAR } from '../constants.js';
+import { cardA, cardB, comboOf, rankOf } from '../cards/combos.js';
+import { RANGEMAN_ID, fullRange } from '../cards/rangeman.js';
 
-/** The board's distinct ranks, highest first. */
-function distinctRanks(cards) {
-  return [...new Set(Array.from(cards, rankOf))].sort((x, y) => y - x);
+const { TWO_PAIR_PLUS: TOP, OVERPAIR, TOP_PAIR, MID_PAIR, LOW_PAIR, AIR } = BAR;
+
+/** The bar each poker-rangeman hand class belongs to. */
+export const BAR_OF_CLASS = Object.freeze({
+  straightFlush: TOP, quads: TOP, fullHouse: TOP, flush: TOP, straight: TOP, set: TOP, trips: TOP, twoPair: TOP,
+  overpair: OVERPAIR,
+  topPair: TOP_PAIR,
+  pocketPair12: MID_PAIR, secondPair: MID_PAIR, pocketPair23: MID_PAIR, thirdPair: MID_PAIR,
+  pocketPair34: LOW_PAIR, fourthPair: LOW_PAIR, pocketPair45: LOW_PAIR, bottomPair: LOW_PAIR, underpair: LOW_PAIR,
+  flushDraw: AIR, oesd: AIR, gutshot: AIR, aceHigh: AIR, kingHigh: AIR, air: AIR
+});
+
+/** On a paired board, the bar of the pair a two-pair hand holds, by poker-extval's flag for it. */
+const HELD_PAIR_BARS = [['isOverPair', OVERPAIR], ['isTopPair', TOP_PAIR], ['isMiddlePair', MID_PAIR], ['isBottomPair', LOW_PAIR], ['isUnderPair', LOW_PAIR]];
+
+/** Two pair on a paired board: the held pair's bar; two held pairs go by the higher card. */
+function heldPairBar(ctx, h) {
+  for (const [flag, bar] of HELD_PAIR_BARS) if (ctx.board.has(RANGEMAN_ID[h], flag)) return bar;
+  const higher = Math.max(rankOf(cardA(h)), rankOf(cardB(h)));
+  return higher === ctx.topRank ? TOP_PAIR : MID_PAIR;
 }
 
-/** The category a board under five cards gives everyone, by how many of its cards repeat a rank. */
-const SHARED_CATEGORY = [CATEGORY.HIGH_CARD, CATEGORY.PAIR, CATEGORY.TRIPS, CATEGORY.QUADS];
-
-/** What the board alone makes: { category, value }. Under five cards no straight or flush is shared (value -1). */
-function boardStrength(cards, ranks) {
-  if (cards.length < 5) return { category: SHARED_CATEGORY[cards.length - ranks.length], value: -1 };
-  const value = evaluateCards(cards);
-  return { category: categoryOf(value), value };
-}
-
-/** Whether a hand's made hand is its own: a higher category than the board's, or a better straight or higher. */
-function beyondBoard(value, category, own) {
-  if (category > own.category) return true;
-  return category >= CATEGORY.STRAIGHT && value > own.value;
-}
-
-function pocketBar(rank, ranks) {
-  let above = 0;
-  while (above < ranks.length && ranks[above] > rank) above++;
-  if (above === 0) return BAR.OVERPAIR;
-  if (above === ranks.length) return BAR.LOW_PAIR;
-  return above <= 2 ? BAR.MID_PAIR : BAR.LOW_PAIR;
-}
-
-function pairedRankBar(index, count) {
-  if (index === 0) return BAR.TOP_PAIR;
-  if (index === count - 1) return BAR.LOW_PAIR;
-  return index <= 2 ? BAR.MID_PAIR : BAR.LOW_PAIR;
-}
-
-/** The bar of the pair a hand holds, or Air. */
-function pairBar(ra, rb, ranks) {
-  if (ra === rb) return pocketBar(ra, ranks);
-  const index = ranks.findIndex((r) => r === ra || r === rb);
-  return index < 0 ? BAR.AIR : pairedRankBar(index, ranks.length);
-}
-
-function barOfCombo(ctx, a, b) {
-  ctx.seven[ctx.size] = a;
-  ctx.seven[ctx.size + 1] = b;
-  const value = evaluateCards(ctx.seven);
-  const category = categoryOf(value);
-  if (category >= CATEGORY.TRIPS && beyondBoard(value, category, ctx.own)) return BAR.TWO_PAIR_PLUS;
-  if (category === CATEGORY.TWO_PAIR && !ctx.paired) return BAR.TWO_PAIR_PLUS;
-  return pairBar(rankOf(a), rankOf(b), ctx.ranks);
+function barOfClass(ctx, name, h) {
+  if (name === 'twoPair' && ctx.paired) return heldPairBar(ctx, h);
+  return BAR_OF_CLASS[name] ?? AIR;
 }
 
 function boardContext(cards) {
-  const ranks = distinctRanks(cards);
-  const seven = new Uint8Array(cards.length + 2);
-  seven.set(cards);
-  return { ranks, seven, size: cards.length, paired: ranks.length < cards.length, own: boardStrength(cards, ranks) };
+  const ranks = Array.from(cards, rankOf);
+  const board = Board.fromSync(Array.from(cards, formatCard));
+  return { board, topRank: Math.max(...ranks), paired: new Set(ranks).size < ranks.length };
 }
 
 /** Every combo's bar on the board (card numbers): an Int8Array by combo id, NO_BAR for a dead combo. */
 export function barsOf(cards) {
   const bars = new Int8Array(COMBOS).fill(NO_BAR);
   const ctx = boardContext(cards);
-  for (const h of liveCombos(cards)) bars[h] = barOfCombo(ctx, cardA(h), cardB(h));
+  const { classes } = ctx.board.handClasses(fullRange());
+  for (const name of Object.keys(classes)) {
+    for (const hand of classes[name].combos) {
+      const h = comboOf(hand);
+      bars[h] = barOfClass(ctx, name, h);
+    }
+  }
   return bars;
 }

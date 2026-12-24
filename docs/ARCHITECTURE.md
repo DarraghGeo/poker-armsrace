@@ -5,7 +5,10 @@
 - The package depends only on `poker-flopsolve` (beta), `poker-extval`, `poker-rangeman` and `poker-bitvaljs`.
   It knows nothing about the applications that use it.
 - It runs in the browser and in Node: ES modules, no build step, no Node-only APIs in `src/`.
-- `poker-rangeman` and `poker-bitvaljs` are installed but not used yet; they are for equity.
+- Existing libraries do the work wherever they can: hand classes and equity come from `poker-rangeman` (which runs
+  on `poker-bitvaljs`), flags and draws from `poker-extval`, solving from `poker-flopsolve`. This package adds only
+  the grouping of classes into bars and the analysis itself.
+- `poker-rangeman` loads its evaluators asynchronously: `await ready()` once before any analysis.
 
 ## Layout
 
@@ -13,10 +16,10 @@
 |---|---|---|
 | `src/constants.js` | Bars, places, standings | nothing |
 | `src/util/` | Typed-array helpers | constants |
-| `src/cards/` | Card and combo tables | solver (tables only) |
+| `src/cards/` | Card and combo tables; the id bridge to `poker-rangeman` | solver (tables only) |
 | `src/spot/` | Input validation | cards |
 | `src/solve/` | Everything that touches the solver: sessions, tree walking, node reading, locking | cards, spot |
-| `src/features/` | What a player can see: bars, flags, draws, place in bar | cards |
+| `src/features/` | What a player can see: bars, flags, draws, equity and standing band, place in bar | cards |
 | `src/verify/` | Solver-side evidence: gaps, noise floor, standing | util |
 | `src/explain/` | The table-level reasons and their wording | features |
 | `src/pipeline.js` | Stages over a scene | all of the above |
@@ -45,7 +48,8 @@ Measured on the river example in `test/explain.test.js` (Node 22, one thread):
 | Step | Time |
 |---|---|
 | Solve to 0.05% of pot | 18 ms |
-| First scene at a node (includes classifying the board once) | 15 ms |
+| First scene on a board (classifies the board once, then equity) | 30 ms |
+| First scene at another node on the same board | 3 ms |
 | Each further hand at that node | under 0.1 microseconds |
 
 How this is kept:
@@ -69,7 +73,6 @@ Also: one job per file, shared logic in one place, and every tunable number a na
 
 ## Not built yet
 
-- Equity, rough standing bands and place in bar by equity (the place function exists; its strength input does not).
 - The value breakdown, blocker measures and matched pairs (`docs/RESEARCH.md`, section 4).
 - Node locking: `src/solve/lock.js` is a placeholder until `poker-flopsolve` exposes it.
 - Turn and flop boards: nodes are read on the first stored board only, which is correct for river spots.

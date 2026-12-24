@@ -13,10 +13,8 @@ export const NO_BAR = -1;
 
 /** A hand's place inside its bar. */
 export const PLACE = Object.freeze({ STRONGEST: 0, MIDDLE: 1, WEAKEST: 2 });
+export const PLACE_NAMES = Object.freeze(['strongest third', 'middle third', 'weakest third']);
 export const NO_PLACE = 255;
 
 /** How firmly the solve fixes a hand's play (internal; never shown in an explanation). */
 export const STANDING = Object.freeze({ ABSENT: 0, FORCED: 1, INDIFFERENT: 2, UNRESOLVED: 3 });
-
-/** Made-hand categories, as poker-flopsolve's evaluator numbers them. */
-export const CATEGORY = Object.freeze({ HIGH_CARD: 0, PAIR: 1, TWO_PAIR: 2, TRIPS: 3, STRAIGHT: 4, QUADS: 7 });
