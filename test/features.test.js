@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ready } from '../src/index.js';
 
 await ready();
-import { PLACE, comboOf, placesOf, ruleOfTwoAndFour, tableOuts } from '../src/index.js';
+import { PLACE, STANDING_BANDS, bandOf, comboOf, placesOf, ruleOfTwoAndFour, tableOuts } from '../src/index.js';
 import { cardsOf } from '../src/cards/combos.js';
 import { boardFeatures } from '../src/features/board.js';
 
@@ -34,4 +34,10 @@ test('thirds of a bar by weight', () => {
   assert.equal(place[100], 255);
   strength.fill(1);
   assert.deepEqual(Array.from(placesOf(bars, weight, strength).subarray(0, 6)), [1, 1, 1, 1, 1, 1]);
+});
+
+test('standing bands', () => {
+  const name = (equity) => STANDING_BANDS[bandOf(equity)];
+  assert.deepEqual([0, 0.15, 0.16, 0.30, 0.31, 0.45].map(name), ['way behind', 'way behind', 'behind', 'behind', 'slightly behind', 'slightly behind']);
+  assert.deepEqual([0.46, 0.55, 0.56, 0.70, 0.71, 0.85, 0.86, 1].map(name), ['even', 'even', 'slightly ahead', 'slightly ahead', 'ahead', 'ahead', 'way ahead', 'way ahead']);
 });

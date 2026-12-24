@@ -4,9 +4,12 @@ import { formatCard } from 'poker-flopsolve';
 import { COMBOS } from '../constants.js';
 import { RANGEMAN_ID, rangeOf } from '../cards/rangeman.js';
 
-/** The standing bands, weakest first, and the equity each starts at. */
-export const STANDING_BANDS = Object.freeze(['way behind', 'behind', 'about even', 'ahead', 'way ahead']);
-const BAND_STARTS = [0.25, 0.42, 0.58, 0.75];
+/**
+ * The standing bands, weakest first: 0 to 15, 16 to 30, 31 to 45, 46 to 55, 56 to 70, 71 to 85 and
+ * 86 to 100, in whole percent of equity. BAND_STARTS is the first percent of each band after the first.
+ */
+export const STANDING_BANDS = Object.freeze(['way behind', 'behind', 'slightly behind', 'even', 'slightly ahead', 'ahead', 'way ahead']);
+const BAND_STARTS = [16, 31, 46, 56, 71, 86];
 
 /** Every hand's equity (0 to 1) for `own` weights against `their` weights on the board; NaN where it has none. */
 export function equityOf(cards, own, their) {
@@ -22,7 +25,8 @@ export function equityOf(cards, own, their) {
 
 /** The index in STANDING_BANDS of an equity. */
 export function bandOf(equity) {
+  const percent = Math.round(equity * 100);
   let band = 0;
-  while (band < BAND_STARTS.length && equity >= BAND_STARTS[band]) band++;
+  while (band < BAND_STARTS.length && percent >= BAND_STARTS[band]) band++;
   return band;
 }
