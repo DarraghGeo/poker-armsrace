@@ -1,3 +1,5 @@
+> This is the original plan, kept for its reasoning. The engine has since changed: `docs/ARCHITECTURE.md` and the README describe what is built.
+
 # Explaining why a solver plays a hand the way it does: research and plan
 
 Status: research only. Nothing is built yet. This document sets out what "why" can rigorously mean for one hand

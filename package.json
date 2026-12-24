@@ -1,14 +1,19 @@
 {
   "name": "poker-armsrace",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Explains why a GTO solution plays a hand the way it does, in terms a player can see at the table.",
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.js"
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
   },
   "files": [
-    "src"
+    "src",
+    "index.d.ts",
+    "docs"
   ],
   "engines": {
     "node": ">=20"
@@ -19,7 +24,6 @@
     "check": "npm run lint && npm test"
   },
   "license": "UNLICENSED",
-  "private": true,
   "dependencies": {
     "poker-bitvaljs": "^1.13.0",
     "poker-extval": "^6.1.0",
@@ -30,5 +34,6 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1"
-  }
+  },
+  "types": "./index.d.ts"
 }

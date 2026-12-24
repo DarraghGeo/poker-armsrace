@@ -3,9 +3,12 @@
 // see what the difference rests on. Nothing is assumed about which rows or facts matter: every row
 // is resized, and each way the hand can differ from the hands that take the action is taken out.
 import { COMBOS } from '../constants.js';
+import { cardA, cardB, rankOf, suitOf } from '../cards/combos.js';
 import { sceneAt } from '../pipeline.js';
-import { apartOf } from './apart.js';
+import { apartOf, strengthsOf } from './apart.js';
+import { exchangeOf } from './exchange.js';
 import { groupsApart } from './groups.js';
+import { rowSide } from './rowside.js';
 import { playOf } from './chain.js';
 import { sizeDrivers } from './sizes.js';
 
@@ -66,13 +69,22 @@ function verdictOn(apart, way) {
   return apart[way].removed > 0 ? 'not the reason' : 'untested';
 }
 
-/** The hand against each of the heaviest hands that take the action: { other, apart, verdicts }. */
+/** A deciding set is a clean reason up to this many groups; longer, or none, the two are tested for trading plays. */
+const CLEAN = 3;
+
+/** One comparison: the pair tests, the groups the difference rests on (seen from the row too), and the exchange test where no clean set was found. */
+function comparison(session, node, plan, other) {
+  const apart = apartOf(session, node, plan.hand, other);
+  const detail = groupsApart(session, node, { x: plan.hand, y: other }, plan.k);
+  for (const group of detail.deciding) group.rowSide = rowSide(plan.ctx, group);
+  const clean = detail.deciding.length > 0 && detail.deciding.length <= CLEAN && !detail.control;
+  const exchange = clean ? null : exchangeOf(session, node, plan.hand, other);
+  return { other, apart, verdicts: Object.fromEntries(WAYS.map((way) => [way, verdictOn(apart, way)])), detail, clean, exchange };
+}
+
+/** The hand against each of the heaviest hands that take the action. */
 function comparisons(session, node, plan) {
-  const { hand, k } = plan;
-  return plan.doers.slice(0, COMPARED).map((other) => {
-    const apart = apartOf(session, node, hand, other);
-    return { other, apart, verdicts: Object.fromEntries(WAYS.map((way) => [way, verdictOn(apart, way)])), detail: groupsApart(session, node, { x: hand, y: other }, k) };
-  });
+  return plan.doers.slice(0, COMPARED).map((other) => comparison(session, node, plan, other));
 }
 
 /** The ways confirmed against every compared hand that gave a verdict, and those confirmed against some. */
@@ -82,10 +94,17 @@ function waysFound(compared) {
   return { always: WAYS.filter((way) => tested(way) > 0 && count(way) === tested(way)), sometimes: WAYS.filter((way) => count(way) > 0 && count(way) < tested(way)) };
 }
 
+/** A hand's shape: its two ranks and whether it is suited. Hands of one shape differ only by suits. */
+const shapeOf = (h) => `${rankOf(cardA(h))},${rankOf(cardB(h))},${suitOf(cardA(h)) === suitOf(cardB(h))}`;
+
+/** The row's hands that mostly take action k, heaviest first, one per shape so the compared hands differ in kind. */
 function doersOf(scene, row, k, hand) {
   const { view } = scene;
   const reach = view.reach[view.player];
-  return row.filter((h) => h !== hand && view.probs[h * view.n + k] >= MOSTLY).sort((x, y) => reach[y] - reach[x]);
+  const sorted = row.filter((h) => h !== hand && view.probs[h * view.n + k] >= MOSTLY).sort((x, y) => reach[y] - reach[x]);
+  const seen = new Set();
+  const first = sorted.filter((h) => !seen.has(shapeOf(h)) && seen.add(shapeOf(h)));
+  return [...first, ...sorted.filter((h) => !first.includes(h))];
 }
 
 /**
@@ -100,7 +119,8 @@ export function concludeOf(session, node, hand, k) {
   const shares = { hand: view.probs[hand * view.n + k], row: playOf(view, row)[k], range: playOf(view, range)[k] };
   const where = whereOf(shares);
   const doers = where === WHERE.WITHIN_ROW ? doersOf(scene, row, k, hand) : [];
-  const compared = comparisons(session, node, { hand, doers, k });
+  const rank = session.cards.length === 5 ? strengthsOf(session.cards) : null;
+  const compared = comparisons(session, node, { hand, doers, k, ctx: { view, row, rank, k } });
   const found = where === WHERE.RANGE || where === WHERE.ROW ? bringers(session, node, k) : [];
   return { scene, k, shares, where, bringers: found, doers, compared, ways: waysFound(compared) };
 }

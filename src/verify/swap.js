@@ -109,7 +109,7 @@ function readingAt(lab, node) {
 }
 
 /** The node as the lab plays it with no lock, read once and kept. */
-function baselineAt(lab, node) {
+export function baselineAt(lab, node) {
   if (lab.baselines.has(node)) return lab.baselines.get(node);
   if (lab.unsettled) resolve(lab).unsettled = false;
   lab.baselines.set(node, readingAt(lab, node));
@@ -117,7 +117,7 @@ function baselineAt(lab, node) {
 }
 
 /** Holds `held` to `rows`, solves around them by the lab's recipe, reads the lab and lifts the lock. */
-function heldReading(lab, plan, held, rows) {
+export function heldReading(lab, plan, held, rows) {
   lockRows(lab.run, plan.node, held, rows);
   const reading = readingAt(resolve(lab), plan.node);
   unlockNode(lab.run, plan.node);
@@ -126,7 +126,7 @@ function heldReading(lab, plan, held, rows) {
 }
 
 /** What one unit of the range's worth at the root is per held hand, in % of the pot at the node. */
-function perHeld(base, held) {
+export function perHeld(base, held) {
   const { view } = base.scene;
   let weight = 0;
   for (const h of held) weight += view.reach[view.player][h];

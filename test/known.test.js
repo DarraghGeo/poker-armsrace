@@ -94,3 +94,17 @@ test('re-solve tests leave the solve being read as it was', () => {
   assert.ok(sizes.moves.length + sizes.still > 0);
   explainer.close();
 });
+
+test('why gives words and data, top down, for a bluff that does not bet', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const hands = ['QhJd', 'QsJs', 'QcJh', 'QdJc', 'AhAs'];
+  for (const hand of hands) {
+    const why = explainer.why(hand);
+    assert.equal(why.hand, hand);
+    assert.ok(why.words.length >= 4);
+    assert.ok(why.words.every((line) => typeof line === 'string' && !line.includes('undefined') && !line.includes('NaN')));
+    assert.ok(Math.abs(Object.values(why.play).reduce((a, b) => a + b, 0) - 1) < 1e-6);
+  }
+  assert.throws(() => explainer.why('KhTh'), RangeError);
+  explainer.close();
+});

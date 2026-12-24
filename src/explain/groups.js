@@ -1,0 +1,64 @@
+// A tested group of the other range's hands, as data and as words: what the hands are, how they
+// treat the two compared hands, how they answer the actions, and how the acting row stands against them.
+import { BAR_NAMES } from '../constants.js';
+import { COMBO_NAMES } from '../cards/combos.js';
+import { KIND_NAMES } from '../features/facts.js';
+import { HIGH_CARD_NAMES } from '../features/held.js';
+import { MISSED_NAMES, NO_MISSED_DRAW } from '../features/missed.js';
+
+const SHOWN = 0.05;
+const pct = (x) => `${Math.round(x * 100)}%`;
+const list = (items) => items.join(', ');
+const named = (labels, shares) => (labels && shares ? Object.fromEntries(labels.map((label, i) => [label, shares[i]])) : null);
+
+function whatOf(g) {
+  const kind = KIND_NAMES[g.kind] ?? HIGH_CARD_NAMES[g.highCard] ?? 'no pair';
+  return g.missed < NO_MISSED_DRAW ? `${kind}, ${MISSED_NAMES[g.missed]}` : kind;
+}
+
+/** One tested group as data. `ctx` is { detail, actions: { chosen, own } }. */
+export function groupData(ctx, g) {
+  const { detail } = ctx;
+  return {
+    what: whatOf(g), row: BAR_NAMES[g.bar], examples: g.ids.slice(0, 4).map((o) => COMBO_NAMES[o]), share: g.share,
+    blockedBy: [null, 'hand', 'other'][g.blocks], beats: [null, 'hand only', 'other only'][g.beats], beatsHand: g.beatsHand, beatsOther: g.beatsOther,
+    answers: { [ctx.actions.chosen]: named(detail.answers.chosen, g.answer.chosen), ...(detail.answers.own ? { [ctx.actions.own]: named(detail.answers.own, g.answer.own) } : {}) },
+    distanceWithout: g.distance, decides: detail.deciding.includes(g), rowSide: g.rowSide ?? null
+  };
+}
+
+function showdownWords(g, other) {
+  if (g.beats === 'hand only') return `they beat this hand and lose to ${other}`;
+  if (g.beats === 'other only') return `they lose to this hand and beat ${other}`;
+  if (g.beatsHand === null) return null;
+  return g.beatsHand >= 0.5 ? 'they beat both hands' : 'both hands beat them';
+}
+
+function meetingWords(g, other) {
+  if (g.blockedBy === 'hand') return 'this hand holds a card they need, so it meets them less often';
+  return g.blockedBy === 'other' ? `${other} holds a card they need, so it meets them less often` : null;
+}
+
+function answerWords(g) {
+  const parts = [];
+  for (const [action, answer] of Object.entries(g.answers)) {
+    if (!answer) continue;
+    parts.push(`against "${action}" they ${list(Object.entries(answer).filter(([, v]) => v >= SHOWN).map(([label, v]) => `${label} ${pct(v)}`))}`);
+  }
+  return parts.length ? parts.join('; ') : null;
+}
+
+/** How the row's takers and leavers of the action stand against the group, in words. */
+function rowSideWords(g, ctx) {
+  const side = g.rowSide;
+  if (!side?.takers || !side?.others) return null;
+  const one = (s) => (s.losesTo === null ? `block ${pct(s.blocked)} of them` : `block ${pct(s.blocked)} of them and lose to ${pct(s.losesTo)} of the rest`);
+  return `across ${ctx.row}, the hands that play "${ctx.action}" ${one(side.takers)}; the hands that leave it ${one(side.others)}`;
+}
+
+/** A deciding group in words. `ctx` is { other, row, action }. */
+export function groupWords(g, ctx) {
+  const head = `their ${g.what} (${g.row}, ${(g.share * 100).toFixed(1)}% of their range, such as ${list(g.examples)})`;
+  const parts = [showdownWords(g, ctx.other), meetingWords(g, ctx.other), answerWords(g), rowSideWords(g, ctx)].filter(Boolean);
+  return `${head}: ${parts.join('; ')}`;
+}

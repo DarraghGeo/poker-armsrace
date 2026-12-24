@@ -2,7 +2,9 @@
 // differently (one of them blocks it, or it beats one and not the other) is put in a group by how
 // it tells them apart and by what it is (its kind and its missed draw). Each group is then removed
 // from the other range and the spot solved again: a group whose removal brings the two hands'
-// plays together is one the difference rests on. Nothing says beforehand which groups matter.
+// plays together is one the difference rests on. Where no single group does, groups are added
+// until the two play together and the set is pruned. A control removes as much of hands that treat
+// the two alike. Nothing says beforehand which groups matter.
 import { COMBOS } from '../constants.js';
 import { sharesCard } from '../cards/combos.js';
 import { playDistance } from '../explain/compare.js';
@@ -10,6 +12,7 @@ import { sceneAt } from '../pipeline.js';
 import { readNode } from '../solve/node.js';
 import { rootRange, withVariant } from '../solve/variant.js';
 import { childOf, isDecision, pastDeals } from '../solve/walk.js';
+import { argmaxRow } from '../util/arrays.js';
 import { strengthsOf } from './apart.js';
 import { playOf } from './chain.js';
 
@@ -29,41 +32,58 @@ function beatCode(rank, x, y, o) {
   return overX === rank[o] > rank[y] ? 0 : overX ? 1 : 2;
 }
 
-/** Their hands that treat x and y differently, keyed by how and by what they are. */
+function newGroup(scene, o, codes) {
+  const { board } = scene;
+  return { ...codes, kind: board.kind[o], highCard: board.highCard[o], missed: board.missed[o], bar: board.bars[o], ids: [], weight: 0 };
+}
+
+/** Their hands split by how they treat x and y and by what they are; `alike` holds those that treat the two the same. */
 function grouped(scene, rank, plan) {
   const reach = scene.view.reach[plan.other];
   const groups = new Map();
+  const alike = [];
   for (let o = 0; o < COMBOS; o++) {
-    const blocks = blockCode(plan.x, plan.y, o);
-    const beats = beatCode(rank, plan.x, plan.y, o);
-    if (!(reach[o] > 0) || blocks + beats === 0) continue;
-    const key = [blocks, beats, scene.board.kind[o], scene.board.missed[o]].join();
-    if (!groups.has(key)) groups.set(key, { blocks, beats, kind: scene.board.kind[o], highCard: scene.board.highCard[o], missed: scene.board.missed[o], bar: scene.board.bars[o], ids: [], weight: 0 });
+    if (!(reach[o] > 0)) continue;
+    const codes = { blocks: blockCode(plan.x, plan.y, o), beats: beatCode(rank, plan.x, plan.y, o) };
+    if (codes.blocks + codes.beats === 0) { alike.push(o); continue; }
+    const key = [codes.blocks, codes.beats, scene.board.kind[o], scene.board.missed[o]].join();
+    if (!groups.has(key)) groups.set(key, newGroup(scene, o, codes));
     groups.get(key).ids.push(o);
     groups.get(key).weight += reach[o];
   }
-  return [...groups.values()];
+  return { groups: [...groups.values()], alike };
 }
 
 /** How the other player answers action k: the view of their decision after it, or null. */
 function answerView(session, node, k, other) {
-  const tree = session.tree;
-  const child = pastDeals(tree, childOf(tree, node, k));
-  if (!isDecision(tree, child)) return null;
+  const child = pastDeals(session.tree, childOf(session.tree, node, k));
+  if (!isDecision(session.tree, child)) return null;
   const view = readNode(session, child);
   return view.player === other ? view : null;
 }
 
-/** The two hands' distance once the listed groups are gone from the other range. */
-function distanceWithout(session, plan, groups) {
-  const gone = new Set(groups.flatMap((g) => g.ids));
+/** The two hands' distance once the listed hands are gone from the other range. */
+function distanceWithout(session, plan, ids) {
+  const gone = new Set(ids);
   const weights = rootRange(session, plan.other).map((w, o) => (gone.has(o) ? 0 : w));
   return withVariant(session, [{ player: plan.other, weights }], (variant) => playDistance(sceneAt(variant, plan.node).view, plan.x, plan.y));
 }
 
-function tested(session, plan, group, answer) {
-  const distance = distanceWithout(session, plan, [group]);
-  return { ...group, share: group.weight / plan.mass, answer: answer && playOf(answer, group.ids), distance, closes: distance <= CLOSES * plan.distance };
+const idsOf = (groups) => groups.flatMap((g) => g.ids);
+const closes = (plan, distance) => distance <= CLOSES * plan.distance;
+
+/** The share of a group (by weight) that beats hand h; null before the river. */
+function beatsShare(plan, group, h) {
+  if (!plan.rank) return null;
+  let sum = 0;
+  for (const o of group.ids) if (plan.rank[o] > plan.rank[h]) sum += plan.reach[o];
+  return sum / group.weight;
+}
+
+function tested(session, plan, group) {
+  const distance = distanceWithout(session, plan, group.ids);
+  const answer = { chosen: plan.answers.chosen && playOf(plan.answers.chosen, group.ids), own: plan.answers.own && playOf(plan.answers.own, group.ids) };
+  return { ...group, share: group.weight / plan.mass, answer, beatsHand: beatsShare(plan, group, plan.x), beatsOther: beatsShare(plan, group, plan.y), distance, closes: closes(plan, distance) };
 }
 
 /** Adds groups, most telling first, until the two hands play together; null if they never do. */
@@ -71,7 +91,7 @@ function grown(session, plan, ordered) {
   const set = [];
   for (const group of ordered) {
     set.push(group);
-    if (distanceWithout(session, plan, set) <= CLOSES * plan.distance) return set;
+    if (closes(plan, distanceWithout(session, plan, idsOf(set)))) return set;
   }
   return null;
 }
@@ -81,7 +101,7 @@ function pruned(session, plan, set) {
   let kept = set;
   for (const group of set) {
     const fewer = kept.filter((g) => g !== group);
-    if (fewer.length && distanceWithout(session, plan, fewer) <= CLOSES * plan.distance) kept = fewer;
+    if (fewer.length && closes(plan, distanceWithout(session, plan, idsOf(fewer)))) kept = fewer;
   }
   return kept;
 }
@@ -94,20 +114,43 @@ function decidingSet(session, plan, groups) {
   return set ? pruned(session, plan, set) : [];
 }
 
+/** Whether removing as much of the hands that treat the two alike also brings them together. */
+function controlCloses(session, plan, alike, set) {
+  const goal = set.reduce((sum, g) => sum + g.weight, 0);
+  const picked = [];
+  let weight = 0;
+  for (let i = 0; i < alike.length && weight < goal; i += 3) {
+    picked.push(alike[i]);
+    weight += plan.reach[alike[i]];
+  }
+  return picked.length > 0 && closes(plan, distanceWithout(session, plan, picked));
+}
+
+function planOf(session, node, pair, k) {
+  const scene = sceneAt(session, node);
+  const { view } = scene;
+  const other = 1 - view.player;
+  const own = argmaxRow(view.probs, pair.x, view.n);
+  const answers = { chosen: answerView(session, node, k, other), own: own === k ? null : answerView(session, node, own, other) };
+  const reach = view.reach[other];
+  const rank = session.cards.length === 5 ? strengthsOf(session.cards) : null;
+  return { scene, node, x: pair.x, y: pair.y, other, own, answers, reach, rank, mass: reach.reduce((a, b) => a + b, 0), distance: playDistance(view, pair.x, pair.y) };
+}
+
 /**
- * { distance, answers, groups, deciding } for hands x and y and action k at a node: how far apart the two
- * play, the labels of the other player's answers to the action (null where there is none), and
- * every tested group with its share of the other range, its answer, and the distance without it;
- * `deciding` is the smallest set found whose removal brings the two together (empty if none).
+ * { distance, own, answers, groups, deciding, control } for hands x and y and action k at a node:
+ * how far apart the two play; x's own main action; the other player's answer labels to k and to
+ * x's own action (null where there is no answer); every tested group with its share, answers,
+ * the share of it that beats each hand, and the distance without it; `deciding`, the smallest set
+ * found whose removal brings the two together (empty if none); and whether the control did too.
  */
 export function groupsApart(session, node, pair, k) {
-  const scene = sceneAt(session, node);
-  const other = 1 - scene.view.player;
-  const mass = scene.view.reach[other].reduce((a, b) => a + b, 0);
-  const plan = { node, x: pair.x, y: pair.y, other, mass, distance: playDistance(scene.view, pair.x, pair.y) };
-  const rank = session.cards.length === 5 ? strengthsOf(session.cards) : null;
-  const answer = answerView(session, node, k, other);
-  const heavy = grouped(scene, rank, plan).filter((g) => g.weight >= WORTH * mass).sort((a, b) => b.weight - a.weight).slice(0, TESTED);
-  const groups = heavy.map((g) => tested(session, plan, g, answer));
-  return { distance: plan.distance, answers: answer?.actions ?? null, groups, deciding: plan.distance > 0 ? decidingSet(session, plan, groups) : [] };
+  const plan = planOf(session, node, pair, k);
+  const split = grouped(plan.scene, plan.rank, plan);
+  const heavy = split.groups.filter((g) => g.weight >= WORTH * plan.mass).sort((a, b) => b.weight - a.weight).slice(0, TESTED);
+  const groups = heavy.map((g) => tested(session, plan, g));
+  const deciding = plan.distance > 0 ? decidingSet(session, plan, groups) : [];
+  const control = deciding.length > 0 && controlCloses(session, plan, split.alike, deciding);
+  const answers = { chosen: plan.answers.chosen?.actions ?? null, own: plan.answers.own?.actions ?? null };
+  return { distance: plan.distance, own: plan.own, answers, groups, deciding, control };
 }
