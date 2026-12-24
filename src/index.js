@@ -84,7 +84,7 @@ function whyIn(session, hand, line, chosen) {
 function readThrough(why, asked, combo) {
   if (asked === combo) return { ...why, readAs: null };
   const note = `${COMBO_NAMES[asked]} is not solved on its own here: this solve holds ${COMBO_NAMES[combo]} in its place, the hand it plays most like.`;
-  return { ...why, hand: COMBO_NAMES[asked], readAs: COMBO_NAMES[combo], words: [note, ...why.words], detail: [note, ...why.detail] };
+  return { ...why, hand: COMBO_NAMES[asked], readAs: COMBO_NAMES[combo], prose: `${note} ${why.prose}`, words: [note, ...why.words], detail: [note, ...why.detail] };
 }
 
 /** The swap test for a hand: re-solves in the session's lab run, so it costs solves, not lookups. */

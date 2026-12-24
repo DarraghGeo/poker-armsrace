@@ -99,7 +99,7 @@ test('why gives words and data, top down, for a bluff that does not bet', () => 
   for (const hand of hands) {
     const why = explainer.why(hand);
     assert.equal(why.hand, hand);
-    assert.ok(why.words.length >= 3);
+    assert.ok(why.words.length >= 1 && why.prose === why.words.join(' '));
     assert.ok(why.words.every((line) => typeof line === 'string' && !line.includes('undefined') && !line.includes('NaN')));
     assert.ok(Math.abs(Object.values(why.play).reduce((a, b) => a + b, 0) - 1) < 1e-6);
   }
@@ -177,6 +177,7 @@ test('every property of the hand gets a tested verdict, and each variation is a 
   }
   assert.ok(why.properties.measures.equity < 0.2);
   assert.ok(why.detail.some((line) => line.includes('Its cards block')));
-  assert.ok(why.words[0].startsWith('QhJd plays:') && why.words[1].startsWith('Its row, Air'));
+  assert.ok(why.points[0].startsWith('QhJd plays:') && why.points[1].startsWith('Its row, Air'));
+  assert.ok(why.prose.startsWith('QhJd '));
   assert.ok(why.neighbours.gaps.every((gap) => Math.abs(gap.hand - gap.row) >= 0.2));
 });

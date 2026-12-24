@@ -106,8 +106,12 @@ export interface Why {
   conclusion: Conclusion | null;
   /** Each solver label at the node as a player says it ('bet 1.82' -> 'bet 33% pot'). */
   labels: Record<string, string>;
-  /** The short answer: the hand's play beside its row's, what it does more or less than its neighbours, and how they differ from it. */
+  /** The answer as one paragraph, addressed to the player. */
+  prose: string;
+  /** The paragraph's sentences. */
   words: string[];
+  /** The same ground as lines: the hand's play, its row's play, and what it does more or less than its neighbours. */
+  points: string[];
   /** The tests behind it: the hand's measures, each property's verdict and variations, and the comparison with the hands that take the action. */
   detail: string[];
 }

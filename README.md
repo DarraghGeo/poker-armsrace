@@ -20,7 +20,7 @@ const explainer = createExplainer({ run, options });
 
 // hand, line of play from the solve's root, and (optionally) the action chosen instead
 const why = explainer.why('7s6s', ['check'], 'bet 1.82');
-why.words;       // the short answer: its play, its row's play, what it does more or less than its neighbours and why
+why.prose;       // the answer as one short paragraph (why.words: its sentences; why.points: as lines)
 why.detail;      // the tests behind it
 why.neighbours;  // the short answer as data; why.properties and why.conclusion hold the tests
 why.labels;      // { 'bet 1.82': 'bet 33% pot', ... }

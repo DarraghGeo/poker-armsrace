@@ -5,6 +5,7 @@
 import { COMBO_NAMES } from '../cards/combos.js';
 import { levelsOf } from './levels.js';
 import { neighbourWords } from './neighbours.js';
+import { proseOf } from './prose.js';
 
 const SHOWN = 0.03;
 const pct = (x) => `${Math.round(x * 100)}%`;
@@ -31,9 +32,9 @@ function opening(levels, hand, play) {
 }
 
 /**
- * { hand, situation, play, labels, range, row, neighbours, properties, conclusion, words, detail }.
- * `words` is the short answer: the hand's play beside its row's, what it does more or less than
- * its neighbours, and how they differ from it. `detail` holds the property tests and the
+ * { hand, situation, play, labels, range, row, neighbours, properties, conclusion, prose, words, points, detail }.
+ * `prose` is the answer as one paragraph and `words` its sentences; `points` is the same ground as
+ * lines (the hand's play beside its row's, what it does more or less than its neighbours). `detail` holds the property tests and the
  * comparison with the hands that take the action. `labels` maps each solver label to its spoken form.
  */
 export function whyOf(scene, hand, parts) {
@@ -42,12 +43,12 @@ export function whyOf(scene, hand, parts) {
   const play = handPlay(scene, hand);
   const { pot, actions } = scene.view;
   const neighbours = neighbourWords(scene, hand, properties.data);
-  const rangeNever = conclusion && conclusion.data.where === 'the range never does this here' ? conclusion.words : [];
   const range = `${levels.situation[0].toUpperCase()}${levels.situation.slice(1)}, the whole range plays: ${playWords(levels.range.play)}.`;
+  const data = { hand: COMBO_NAMES[hand], situation: levels.situation, play, range: levels.range, row: levels.row, neighbours: neighbours.data, properties: properties.data, conclusion: conclusion?.data ?? null };
+  const words = proseOf(data).map(say(pot));
   return {
-    hand: COMBO_NAMES[hand], situation: levels.situation, play, labels: Object.fromEntries(actions.map((label) => [label, spoken(label, pot)])),
-    range: levels.range, row: levels.row, neighbours: neighbours.data, properties: properties.data, conclusion: conclusion?.data ?? null,
-    words: [...opening(levels, hand, play), ...neighbours.words, ...rangeNever].map(say(pot)),
+    ...data, labels: Object.fromEntries(actions.map((label) => [label, spoken(label, pot)])), prose: words.join(' '), words,
+    points: [...opening(levels, hand, play), ...neighbours.words].map(say(pot)),
     detail: [range, ...properties.words, ...(conclusion?.detail ?? [])].map(say(pot))
   };
 }

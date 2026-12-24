@@ -259,3 +259,11 @@ less, it is set beside the neighbours that mostly take it; for one it plays more
 The why is the properties on which it differs from most of them (70% by weight), kept only where the probe
 test found that property to change the hand's play. No measures are quoted. The property tests and the
 comparison by groups of the other range's hands are in `why.detail` and in the data.
+
+### The answer as prose
+
+`why.prose` (and `why.words`, its sentences) is a short paragraph to the player, written by `explain/prose.js`.
+Each sentence is filled from one finding and dropped when there is none: the hand's play beside its row's use of
+the action; the neighbours that take it and the tested properties on which they differ; the groups of the other
+range's hands the difference runs through, with how they answer; and the one-card change after which the hand
+would take the action too. `why.points` keeps the line-by-line form.
