@@ -2,6 +2,7 @@
 import { comboOf } from './cards/combos.js';
 import { resultOf } from './explain/result.js';
 import { swapWords } from './explain/swap.js';
+import { versusOf } from './explain/versus.js';
 import { sceneAt } from './pipeline.js';
 import { adoptRun, closeSession, openSession, settle } from './solve/session.js';
 import { isDecision, nodeAt } from './solve/walk.js';
@@ -27,11 +28,17 @@ function decisionAt(session, line) {
   return node;
 }
 
-/** A hand's result; with `options.swap`, the swap test's findings are joined to it as `swap`. */
+/**
+ * A hand's result. With `options.chosen` (an action's label), `versus` sets that action beside the
+ * solve; with `options.swap`, the swap test's findings are joined as `swap`.
+ */
 function explainIn(session, hand, line, options) {
-  const result = resultOf(sceneAt(session, decisionAt(session, line), options.stages), comboId(hand));
-  if (!options.swap || !result.inRange) return result;
-  return { ...result, swap: swapIn(session, hand, line, options.labIterations) };
+  const scene = sceneAt(session, decisionAt(session, line), options.stages);
+  const result = resultOf(scene, comboId(hand));
+  if (!result.inRange) return result;
+  if (options.chosen) result.versus = versusOf(scene, comboId(hand), options.chosen);
+  if (options.swap) result.swap = swapIn(session, hand, line, options.labIterations);
+  return result;
 }
 
 /** The swap test for a hand: re-solves in the session's lab run, so it costs solves, not lookups. */
@@ -48,7 +55,7 @@ function sessionFor(source, options) {
 /**
  * Answers for many hands and lines of one spot (after `await ready()`). source: { run, options }, a
  * poker-flopsolve run the caller has solved and the createRun options it was made with, or a spot { board, pot, stack, oop, ip, betting } to
- * solve here. options: { stop, labIterations, solve, stages }. Returns { explain(hand, line, { swap }), swap(hand, line), session, close() }.
+ * solve here. options: { stop, labIterations, solve, stages }. Returns { explain(hand, line, { chosen, swap }), swap(hand, line), session, close() }.
  */
 export function createExplainer(source, options = {}) {
   const session = sessionFor(source, options);

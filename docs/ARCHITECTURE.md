@@ -82,18 +82,22 @@ Enforced by `npm run lint` (`eslint.config.js`):
 
 Also: one job per file, shared logic in one place, and every tunable number a named constant with a comment.
 
-## Top down: range, row, hand
+## The goal, and the top-down order
 
-A hand's play is not explained by the hand alone. The order follows the owner's guide (four questions on every
-street: how often, role, size, which hands). The range's readings set how often it acts and how big; each row
-takes its share; the hands of a row are picked by their properties to fill that share. `result.levels` carries
-the first cut of this: the situation (acting first, after a check, facing a bet or a raise), the range's play
-and the chart's readings (the top, the pairs, OOP's Air, each row's lean), the row's play, and how far the hand
-plays from its row. The chain below then explains the hand inside its row.
+The engine has one job: explain why a hand takes its action in the spot and solve it is given, so that someone
+who played it differently can see where they went wrong. A hand's play is not explained by the hand alone: the
+range sets which actions and sizes are in use and how often, each row takes its share, and the hands of a row
+are picked by their properties to fill it. So a result reads top down. `result.levels` gives the situation,
+the range's play and its shape against the other range, the row's play, and how far the hand plays from its
+row. The chain below then explains the hand inside its row.
 
-Not built at these levels yet: each row's role (Attacker, Bluffer, Defender), the size reading (who holds more
-Two pair+, polar against capped, the stack in pots), and tests of the range-level reasons by resizing a row and
-re-solving, as the guide does by dragging rows.
+`explain(hand, line, { chosen })` sets an action someone chose beside the solve as `result.versus`: how much
+the hand, its row and the range use that action; where the choice parts from the solve (the range never does
+it, the row does not, or other hands of the row do); which rows use it; which hands of the row take it; and the
+facts on which those hands differ from this one.
+
+Not built yet: why the range uses the sizes it does. The row leans are reported, but the reason is not tested
+(for example by resizing a row and re-solving).
 
 ## The reasons chain and what its rule claims
 

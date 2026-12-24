@@ -107,3 +107,15 @@ test('levels read the play from the range down to the hand', () => {
   assert.ok(['clearly OOP\'s', 'about even', 'clearly IP\'s'].includes(first.range.readings.top.lean));
   assert.ok(first.hand.awayFromRow >= 0 && first.hand.awayFromRow <= 1);
 });
+
+test('versus sets a chosen action beside the solve', () => {
+  const explainer = createExplainer(RIVER);
+  const result = explainer.explain('7h7c', [], { chosen: 'check' });
+  const actions = Object.keys(result.play);
+  const other = explainer.explain('QhJh', [], { chosen: actions[actions.length - 1] }).versus;
+  explainer.close();
+  assert.equal(result.versus.chosen, 'check');
+  assert.ok(result.versus.shares.range >= result.versus.shares.hand - 1);
+  assert.ok(['the hand plays it', 'the range never does this here', 'its row does not do this', 'other hands of its row do this'].includes(other.where));
+  assert.throws(() => createExplainer(RIVER).explain('7h7c', [], { chosen: 'bet 999' }), RangeError);
+});
