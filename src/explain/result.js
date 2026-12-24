@@ -1,5 +1,6 @@
 // One hand's part of a scene as plain data, in words. `facts` and `compare` are what a reader may be
 // shown; `audit` is solver evidence and is never shown as explanation.
+import { BAR_NAMES } from '../constants.js';
 import { COMBO_NAMES } from '../cards/combos.js';
 import { tableOuts } from '../features/draws.js';
 import { compare } from './compare.js';
@@ -36,10 +37,18 @@ function compareWords(scene, hand) {
   };
 }
 
+/** A range's shape in words: each bar's share by name, and the share holding a missed draw. */
+function shapeWords(shape) {
+  const bars = Object.fromEntries(BAR_NAMES.map((name, i) => [name, shape.bars[i]]));
+  return { bars, missedDraws: shape.missedDraws };
+}
+
+const rangesWords = (ranges) => ({ acting: shapeWords(ranges.acting), other: shapeWords(ranges.other) });
+
 /** The result for one hand at a scene's node. */
 export function resultOf(scene, hand) {
   const { view } = scene;
   if (!(view.reach[view.player][hand] > 0)) return { hand: COMBO_NAMES[hand], inRange: false };
   const facts = { ...factsOf(scene, hand), outs: tableOuts(scene.board.flags, hand) };
-  return { hand: COMBO_NAMES[hand], inRange: true, play: playOf(view, hand), facts, compare: compareWords(scene, hand), reasons: [], audit: auditOf(scene, hand) };
+  return { hand: COMBO_NAMES[hand], inRange: true, play: playOf(view, hand), facts, ranges: rangesWords(scene.ranges), compare: compareWords(scene, hand), reasons: [], audit: auditOf(scene, hand) };
 }

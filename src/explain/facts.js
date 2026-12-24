@@ -6,6 +6,7 @@ import { BLOCK_NAMES } from '../features/blockers.js';
 import { STANDING_BANDS } from '../features/equity.js';
 import { BACKDOOR_NAMES, DRAW_NAMES, OVERCARD_NAMES, SUIT_CARD_NAMES } from '../features/held.js';
 import { KICKER_NAMES, NO_FACT } from '../features/kicker.js';
+import { MISSED_NAMES } from '../features/missed.js';
 
 /** poker-rangeman's hand classes in plain words, in its order. */
 const KIND_NAMES = Object.freeze([
@@ -25,10 +26,12 @@ export const FACTS = Object.freeze([
   fact('draw', DRAW_NAMES, (s) => s.board.draw),
   fact('backdoors', BACKDOOR_NAMES, (s) => s.board.backdoors),
   fact('suitCard', SUIT_CARD_NAMES, (s) => s.board.suitCard),
+  fact('missedDraw', MISSED_NAMES, (s) => s.board.missed),
   fact('place', PLACE_NAMES, (s) => s.place),
   fact('standing', STANDING_BANDS, (s) => s.standingBand),
   fact('blocksTheirStrong', BLOCK_NAMES, (s) => s.blocks.strong),
-  fact('blocksTheirWeak', BLOCK_NAMES, (s) => s.blocks.weak)
+  fact('blocksTheirWeak', BLOCK_NAMES, (s) => s.blocks.weak),
+  fact('blocksTheirMissedDraws', BLOCK_NAMES, (s) => s.blocks.missed)
 ]);
 
 /** A fact's value for a hand in words, or null where it does not apply. */

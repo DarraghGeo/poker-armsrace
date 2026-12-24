@@ -7,6 +7,7 @@ import { blockersOf } from './features/blockers.js';
 import { bandOf, equitiesOf } from './features/equity.js';
 import { NO_FACT } from './features/kicker.js';
 import { placesOf } from './features/place.js';
+import { shapeOf } from './features/ranges.js';
 import { readNode } from './solve/node.js';
 import { gapsOf, noiseFloor, regretOf, standingsOf } from './verify/gaps.js';
 
@@ -34,7 +35,8 @@ function equityStage(scene) {
   scene.equity = equity.own;
   scene.standingBand = bandsOf(equity.own);
   scene.place = placesOf(scene.board.bars, side.own, equity.own);
-  scene.blocks = blockersOf(side, equity.their);
+  scene.blocks = blockersOf(side, { equity: equity.their, missed: scene.board.missed });
+  scene.ranges = { acting: shapeOf(side.own, scene.board), other: shapeOf(side.their, scene.board) };
 }
 
 function gapStage(scene) {

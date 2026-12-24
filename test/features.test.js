@@ -41,3 +41,20 @@ test('standing bands', () => {
   assert.deepEqual([0, 0.15, 0.16, 0.30, 0.31, 0.45].map(name), ['way behind', 'way behind', 'behind', 'behind', 'slightly behind', 'slightly behind']);
   assert.deepEqual([0.46, 0.55, 0.56, 0.70, 0.71, 0.85, 0.86, 1].map(name), ['even', 'even', 'slightly ahead', 'slightly ahead', 'ahead', 'ahead', 'way ahead', 'way ahead']);
 });
+
+test('missed draws are read from the cards as they lie', () => {
+  const missed = (board, hand) => {
+    const cards = cardsOf(board);
+    const features = boardFeatures(cards);
+    return features.missed[comboOf(hand)];
+  };
+  assert.equal(missed('Ks9h7h3c2d', 'AhQh'), 1);
+  assert.equal(missed('Ks9h7h3c2d', 'Jh8h'), 0);
+  assert.equal(missed('Ks9h7h3c2d', 'JsTs'), 2);
+  assert.equal(missed('Ks9h7h3c2d', '8s6s'), 2);
+  assert.equal(missed('Ks9h7h3c2d', 'AhKd'), 3);
+  assert.equal(missed('Ks9h7h3c2d', 'AsQd'), 3);
+  assert.equal(missed('Ks9h7h3c2d', '5s4s'), 2);
+  assert.equal(missed('7h3c9hKs2d', 'AhQh'), 1);
+  assert.equal(missed('Ks9h7h3c', 'AhQh'), 255);
+});

@@ -35,7 +35,7 @@ So the tool has two vocabularies, kept strictly apart.
 | Cards held | A card of the flush suit, a card that pairs the top card, cards their strong hands need, cards their weak hands need |
 | Rough standing | Against their whole range: way ahead, ahead, about even, behind, way behind. Derived the way a player would: which of their bars the hand beats and how big those bars are |
 | Showdown value | Whether it wins if the hand is checked down |
-| Earlier street | What the hand was before this card (a draw that came in, a draw that missed, a pair that got overtaken) |
+| Missed draws | Whether the hand holds a draw that missed, and whether it blocks their missed draws. Read from the cards as they lie now; no previous-street facts are used, because the board, ranges, pot and stacks already carry everything the solution depends on (decided by the owner) |
 
 Numbers appear only where a player can compute them: outs, 2-and-4 equity, pot odds, bar sizes. Everything else
 is a band or a direction.

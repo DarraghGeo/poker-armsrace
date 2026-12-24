@@ -63,7 +63,18 @@ test('a hand beside its bar', () => {
   const { compare, facts } = explainer.explain('KhQh');
   explainer.close();
   assert.ok(compare.handsInBar > 1);
+  assert.equal(facts.missedDraw, 'no missed draw');
   assert.equal(compare.shared.bar, 'Top pair');
   for (const key of Object.keys(compare.shared)) assert.equal(compare.shared[key], facts[key]);
   for (const contrast of compare.contrasts) assert.ok(Array.isArray(contrast.differs));
+});
+
+test('ranges are described as the chart shows them', () => {
+  const explainer = createExplainer(RIVER);
+  const { ranges, facts } = explainer.explain('QhJh');
+  explainer.close();
+  const total = Object.values(ranges.acting.bars).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(total - 1) < 1e-9);
+  assert.ok(ranges.acting.missedDraws > 0);
+  assert.equal(facts.missedDraw, 'missed straight draw');
 });

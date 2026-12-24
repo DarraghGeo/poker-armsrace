@@ -5,18 +5,20 @@ import { classify } from './bars.js';
 import { flagsOf } from './flags.js';
 import { backdoorsOf, drawsOf, overcardsOf, suitCardsOf } from './held.js';
 import { kickersOf } from './kicker.js';
+import { missedDrawsOf } from './missed.js';
 
 const BOARDS_KEPT = 64;
 const cached = boundedCache(BOARDS_KEPT);
 
 function build(cards) {
   const flags = flagsOf(cards);
+  const kinds = classify(cards);
   return {
-    ...classify(cards), flags,
+    ...kinds, flags, missed: missedDrawsOf(cards, kinds.classes),
     kicker: kickersOf(cards), overcards: overcardsOf(cards),
     draw: drawsOf(cards, flags), backdoors: backdoorsOf(cards, flags), suitCard: suitCardsOf(cards)
   };
 }
 
-/** The board's columns by combo: bars, classes, flags, kicker, overcards, draw, backdoors, suitCard. */
+/** The board's columns by combo: bars, classes, flags, kicker, overcards, draw, backdoors, suitCard, missed. */
 export const boardFeatures = (cards) => cached(cards.join(','), () => build(cards));

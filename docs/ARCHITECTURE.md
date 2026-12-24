@@ -19,7 +19,7 @@
 | `src/cards/` | Card and combo tables; the id bridge to `poker-rangeman` | solver (tables only) |
 | `src/spot/` | Input validation | cards |
 | `src/solve/` | Everything that touches the solver: sessions, tree walking, node reading, locking | cards, spot |
-| `src/features/` | What a player can see, as columns: bars, hand kind, kicker, overcards, draws, backdoors, card of the suit, equity and standing band, place in bar, blockers | cards |
+| `src/features/` | What a player can see, as columns: bars, hand kind, kicker, overcards, draws, backdoors, card of the suit, missed draws, equity and standing band, place in bar, blockers; each range's shape by bar | cards |
 | `src/verify/` | Solver-side evidence: gaps, noise floor, standing | util |
 | `src/explain/` | The fact registry, the comparison of a hand with its bar, and the result in words | features |
 | `src/pipeline.js` | Stages over a scene | all of the above |
@@ -29,6 +29,12 @@ Two rules keep the two vocabularies apart:
 
 - `features/` and `explain/` never import from `solve/` or `verify/`. They describe hands in table terms only.
 - `verify/` never produces text. It only decides which reasons hold.
+
+## No history
+
+A decision is settled by the board, the two ranges as they arrive, the pot and the stacks. Facts are therefore
+read only from the cards and ranges as they stand. There are no previous-street facts: a missed draw is "holds
+two of a suit with two on the board", whatever order the cards fell in.
 
 ## Data model
 
@@ -85,4 +91,3 @@ Also: one job per file, shared logic in one place, and every tunable number a na
   `docs/RESEARCH.md`.
 - The comparison is by observed play only. Whether hands that play alike are truly interchangeable needs node
   locking.
-- Previous-street facts (what the hand was before this card).
