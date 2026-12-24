@@ -108,3 +108,13 @@ test('why gives words and data, top down, for a bluff that does not bet', () => 
   assert.throws(() => explainer.why('KhTh'), RangeError);
   explainer.close();
 });
+
+test('why works before the river, wording strength as ahead and behind', () => {
+  const turn = { board: 'Kd8c5h3s', pot: 10, stack: 30, oop: 'AA,KQ,88,QJ,76s,A5s', ip: 'KK,AK,KT,T9,65s,99', betting: { betSizes: [[0.5], [0.75]], raiseSizes: [{ times: 2.5 }], maxRaises: 1 } };
+  const explainer = createExplainer(turn, { stop: { cap: 200 } });
+  for (const hand of ['KhQh', 'QhJd', '7s6s']) {
+    const why = explainer.why(hand);
+    assert.ok(why.words.every((line) => !line.includes('undefined') && !line.includes('NaN') && !/ beat | lose to /.test(line)));
+  }
+  explainer.close();
+});
