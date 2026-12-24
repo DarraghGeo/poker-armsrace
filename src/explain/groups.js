@@ -27,11 +27,14 @@ export function groupData(ctx, g) {
   };
 }
 
-function showdownWords(g, other) {
-  if (g.beats === 'hand only') return `they beat this hand and lose to ${other}`;
-  if (g.beats === 'other only') return `they lose to this hand and beat ${other}`;
-  if (g.beatsHand === null) return null;
-  return g.beatsHand >= 0.5 ? 'they beat both hands' : 'both hands beat them';
+/** On the river hands beat and lose; before it they are ahead and behind for now. */
+const VERBS = Object.freeze({ true: ['beat', 'lose to', 'beat them'], false: ['are ahead of', 'are behind', 'are ahead of them'] });
+
+function showdownWords(g, ctx) {
+  const [beat, lose, beatThem] = VERBS[ctx.river];
+  if (g.beats === 'hand only') return `they ${beat} this hand and ${lose} ${ctx.other}`;
+  if (g.beats === 'other only') return `they ${lose} this hand and ${beat} ${ctx.other}`;
+  return g.beatsHand >= 0.5 ? `they ${beat} both hands` : `both hands ${beatThem}`;
 }
 
 function meetingWords(g, other) {
@@ -52,13 +55,13 @@ function answerWords(g) {
 function rowSideWords(g, ctx) {
   const side = g.rowSide;
   if (!side?.takers || !side?.others) return null;
-  const one = (s) => (s.losesTo === null ? `block ${pct(s.blocked)} of them` : `block ${pct(s.blocked)} of them and lose to ${pct(s.losesTo)} of the rest`);
+  const one = (s) => `block ${pct(s.blocked)} of them and ${VERBS[ctx.river][1]} ${pct(s.losesTo)} of the rest`;
   return `across ${ctx.row}, the hands that play "${ctx.action}" ${one(side.takers)}; the hands that leave it ${one(side.others)}`;
 }
 
-/** A deciding group in words. `ctx` is { other, row, action }. */
+/** A deciding group in words. `ctx` is { other, row, action, river }. */
 export function groupWords(g, ctx) {
   const head = `their ${g.what} (${g.row}, ${(g.share * 100).toFixed(1)}% of their range, such as ${list(g.examples)})`;
-  const parts = [showdownWords(g, ctx.other), meetingWords(g, ctx.other), answerWords(g), rowSideWords(g, ctx)].filter(Boolean);
+  const parts = [showdownWords(g, ctx), meetingWords(g, ctx.other), answerWords(g), rowSideWords(g, ctx)].filter(Boolean);
   return `${head}: ${parts.join('; ')}`;
 }

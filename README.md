@@ -43,7 +43,7 @@ A spot can be passed in place of a run (`{ board, pot, stack, oop, ip, betting }
 ## Limits
 
 - Re-solves use the recipe of the solve handed in, so the answer is about that solve, at its precision.
-- Which hands beat which is only known on the river. Before it, groups are formed by blocked cards alone.
+- Before the river, "beats" means "is ahead now": hands are ranked with the board as it stands.
 - Only decisions on the solve's first street are read.
 - `why` costs dozens of re-solves per hand.
 - Requires poker-flopsolve 0.5.0 or later.

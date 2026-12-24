@@ -25,9 +25,9 @@ const CLOSES = 0.5;
 /** Who blocks their hand o: 0 neither or both, 1 only x, 2 only y. */
 const blockCode = (x, y, o) => (sharesCard(x, o) === sharesCard(y, o) ? 0 : sharesCard(x, o) ? 1 : 2);
 
-/** Whom their hand o beats: 0 the same of the two, 1 x but not y, 2 y but not x. */
+/** Whom their hand o beats (before the river: is ahead of now): 0 the same of the two, 1 x but not y, 2 y but not x. */
 function beatCode(rank, x, y, o) {
-  if (!rank || rank[o] < 0) return 0;
+  if (rank[o] < 0) return 0;
   const overX = rank[o] > rank[x];
   return overX === rank[o] > rank[y] ? 0 : overX ? 1 : 2;
 }
@@ -72,9 +72,8 @@ function distanceWithout(session, plan, ids) {
 const idsOf = (groups) => groups.flatMap((g) => g.ids);
 const closes = (plan, distance) => distance <= CLOSES * plan.distance;
 
-/** The share of a group (by weight) that beats hand h; null before the river. */
+/** The share of a group (by weight) that beats hand h (before the river: is ahead of it now). */
 function beatsShare(plan, group, h) {
-  if (!plan.rank) return null;
   let sum = 0;
   for (const o of group.ids) if (plan.rank[o] > plan.rank[h]) sum += plan.reach[o];
   return sum / group.weight;
@@ -133,7 +132,7 @@ function planOf(session, node, pair, k) {
   const own = argmaxRow(view.probs, pair.x, view.n);
   const answers = { chosen: answerView(session, node, k, other), own: own === k ? null : answerView(session, node, own, other) };
   const reach = view.reach[other];
-  const rank = session.cards.length === 5 ? strengthsOf(session.cards) : null;
+  const rank = strengthsOf(session.cards);
   return { scene, node, x: pair.x, y: pair.y, other, own, answers, reach, rank, mass: reach.reduce((a, b) => a + b, 0), distance: playDistance(view, pair.x, pair.y) };
 }
 

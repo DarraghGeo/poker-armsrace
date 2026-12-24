@@ -11,7 +11,7 @@ import { playDistance } from '../explain/compare.js';
 import { sceneAt } from '../pipeline.js';
 import { rootRange, withVariant } from '../solve/variant.js';
 
-/** Every hand's strength on a five-card board (higher wins); -1 where it holds a board card. */
+/** Every hand's strength with the board as it stands (higher is ahead; on the river, wins); -1 where it holds a board card. */
 export function strengthsOf(cards) {
   const dead = new Set(cards);
   const out = new Int32Array(COMBOS).fill(-1);

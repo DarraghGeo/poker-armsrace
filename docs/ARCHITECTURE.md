@@ -188,3 +188,24 @@ of the two blocks it; which of the two it beats) and by what it is (kind, or hig
 draw), with the group's answer to the action read from the solve. Each group is removed and the spot solved
 again. Where no single group brings the two hands together, groups are added, most telling first, until they
 do, and the set is then pruned of every group it closes the gap without. The words name the deciding set.
+
+### The single answer, and what bounds it
+
+`explainer.why(hand, line, chosen)` is what a product calls. It returns the range's, the row's and the hand's
+play, then the conclusion, as `words` (top down) and as data.
+
+- Compared hands are the heaviest takers of the action, one per shape (ranks and suitedness) first. Where the
+  hand's own row never takes the action, they come from the nearest rows that do.
+- Each tested group carries its answer to the action asked about and to the hand's own main action, the share
+  of it that beats each of the two hands, and the row side: how the row's takers and leavers of the action
+  stand against the group (how much of it they block and lose to).
+- Hands are ranked with the board as it stands, so before the river "beats" reads "is ahead now".
+- A control removes as much of the hands that treat the two alike. Where it also closes the gap, or the
+  deciding set is longer than three groups, or none is found, the comparison is not called clean and the
+  exchange test runs: both hands are locked to each other's play in the lab (with a control lock) to see
+  whether the range loses anything. The words then say the two can trade plays, cannot, or that it is unclear.
+- `chain`, `versus` and `swap` remain under `explain()` as readings of the solve as given; `why` does not use
+  the chain or versus.
+
+Checked in a browser: the bundled package solved a river spot and returned `why` and `sizes` in headless
+Chromium without errors.

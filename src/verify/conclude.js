@@ -97,14 +97,21 @@ function waysFound(compared) {
 /** A hand's shape: its two ranks and whether it is suited. Hands of one shape differ only by suits. */
 const shapeOf = (h) => `${rankOf(cardA(h))},${rankOf(cardB(h))},${suitOf(cardA(h)) === suitOf(cardB(h))}`;
 
-/** The row's hands that mostly take action k, heaviest first, one per shape so the compared hands differ in kind. */
-function doersOf(scene, row, k, hand) {
-  const { view } = scene;
+/** The hands among `pool` that mostly take action k: nearest row first, then heaviest, one per shape first so the compared hands differ in kind. */
+function doersOf(scene, pool, k, hand) {
+  const { view, board } = scene;
   const reach = view.reach[view.player];
-  const sorted = row.filter((h) => h !== hand && view.probs[h * view.n + k] >= MOSTLY).sort((x, y) => reach[y] - reach[x]);
+  const far = (h) => Math.abs(board.bars[h] - board.bars[hand]);
+  const sorted = pool.filter((h) => h !== hand && view.probs[h * view.n + k] >= MOSTLY).sort((x, y) => far(x) - far(y) || reach[y] - reach[x]);
   const seen = new Set();
   const first = sorted.filter((h) => !seen.has(shapeOf(h)) && seen.add(shapeOf(h)));
   return [...first, ...sorted.filter((h) => !first.includes(h))];
+}
+
+/** Whom the hand is compared with: its row's takers of the action, or the nearest rows' where its own row has none. */
+function poolOf(where, range, row) {
+  if (where === WHERE.WITHIN_ROW) return row;
+  return where === WHERE.ROW ? range : [];
 }
 
 /**
@@ -118,9 +125,9 @@ export function concludeOf(session, node, hand, k) {
   const { range, row } = members(scene, scene.board.bars[hand]);
   const shares = { hand: view.probs[hand * view.n + k], row: playOf(view, row)[k], range: playOf(view, range)[k] };
   const where = whereOf(shares);
-  const doers = where === WHERE.WITHIN_ROW ? doersOf(scene, row, k, hand) : [];
-  const rank = session.cards.length === 5 ? strengthsOf(session.cards) : null;
+  const doers = doersOf(scene, poolOf(where, range, row), k, hand);
+  const rank = strengthsOf(session.cards);
   const compared = comparisons(session, node, { hand, doers, k, ctx: { view, row, rank, k } });
-  const found = where === WHERE.RANGE || where === WHERE.ROW ? bringers(session, node, k) : [];
+  const found = where === WHERE.RANGE ? bringers(session, node, k) : [];
   return { scene, k, shares, where, bringers: found, doers, compared, ways: waysFound(compared) };
 }

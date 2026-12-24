@@ -61,7 +61,9 @@ function rangeWords(data) {
 }
 
 function rowWords(data) {
-  return [`The range plays "${data.action}" ${pct(data.shares.range)} of the time, but ${data.row} does not: it comes from ${list(data.rowsUsing.map((r) => `${r.row} (${pct(r.share)})`))}.`];
+  const out = [`The range plays "${data.action}" ${pct(data.shares.range)} of the time, but ${data.row} does not: it comes from ${list(data.rowsUsing.map((r) => `${r.row} (${pct(r.share)})`))}. Set against the nearest hands that do play it:`];
+  for (const c of data.compared) out.push(...comparedWords(data, c));
+  return out;
 }
 
 function exchangeWords(c, deciding) {
@@ -76,7 +78,7 @@ function exchangeWords(c, deciding) {
 function comparedWords(data, c) {
   const deciding = c.groups.filter((g) => g.decides);
   if (!c.clean) return [exchangeWords(c, deciding)];
-  const ctx = { other: c.hand, row: data.row, action: data.action };
+  const ctx = { other: c.hand, row: data.row, action: data.action, river: data.river };
   const many = deciding.length > 1;
   return [`Against ${c.hand}, the difference rests on ${many ? 'these groups together' : 'one group'}; solved again without ${many ? 'them' : 'it'}, this hand plays as ${c.hand} does:`, ...deciding.map((g) => `  - ${groupWords(g, ctx)}`)];
 }
@@ -106,7 +108,7 @@ const WORDS = Object.freeze([(data) => [`The solve plays this hand "${data.actio
 export function conclusionWords(conclusion, hand) {
   const { scene, k } = conclusion;
   const data = {
-    hand: COMBO_NAMES[hand], action: scene.view.actions[k], row: BAR_NAMES[scene.board.bars[hand]], shares: conclusion.shares,
+    hand: COMBO_NAMES[hand], river: scene.session.cards.length === 5, action: scene.view.actions[k], row: BAR_NAMES[scene.board.bars[hand]], shares: conclusion.shares,
     where: WHERE_NAMES[conclusion.where], rowsUsing: conclusion.where === WHERE.ROW ? rowsUsing(scene, k) : [],
     bringers: conclusion.bringers.map((move) => bringerData(scene, move)), doers: conclusion.doers.map((h) => COMBO_NAMES[h]),
     compared: conclusion.compared.map((c) => comparedData(scene, hand, { ...c, k })), ways: conclusion.ways
