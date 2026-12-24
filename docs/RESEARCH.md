@@ -4,6 +4,105 @@ Status: research only. Nothing is built yet. This document sets out what "why" c
 in one solved spot, which analyses answer it, what the available libraries and stored solves allow, and a build
 plan.
 
+## Revision: the explanation must be in terms a player can see at the table
+
+Added after the first draft, on the owner's direction. It takes precedence over anything below that conflicts.
+
+**The goal is teaching hand selection.** An explanation is a chain of reasons a player could work out at the
+table: "this hand is Air, it is in the weakest part of Air, it has a backdoor flush draw, it wins almost no
+showdowns against their range, so it is picked to bet". "It has more EV" is not an explanation, and neither is
+anything that can only be known by reading the solution.
+
+So the tool has two vocabularies, kept strictly apart.
+
+| | Explanation vocabulary (what the user reads) | Verification vocabulary (internal only) |
+|---|---|---|
+| Contents | Table-visible properties and rough judgements | Everything in section 4: value gaps, breakdowns, footprints, locks, re-solves |
+| Role | Says why | Decides which table-visible reasons are true for this hand, in what order, and how firmly |
+| Appears in output | Yes | Only in a separate audit record, never in the explanation |
+
+### The explanation vocabulary
+
+| Group | Terms |
+|---|---|
+| The spot | Street, seat (OOP or IP), first to act / checked to / facing a bet or raise, the size faced, pot odds, stack-to-pot ratio, what happened on earlier streets |
+| The board | High card, paired, suits, connectedness, what the newest card changed |
+| The two ranges, as the butterfly chart | Each player's six bars (Two pair+, Overpair, Top pair, Mid pair, Low pair, Air) and their sizes; which side has more of the top bars; how much of your range sits above your bar |
+| The hand's bar | Which of the six |
+| Place in the bar | Strongest, middle or weakest part |
+| Label | Kind of strong hand, which overpair, kicker, which pair, high card, overcards |
+| Draws | Flush draw, straight draw, gutshot, backdoors, number of outs, **draw equity by the 2-and-4 rule**, whether the outs are to the best hand |
+| Cards held | A card of the flush suit, a card that pairs the top card, cards their strong hands need, cards their weak hands need |
+| Rough standing | Against their whole range: way ahead, ahead, about even, behind, way behind. Derived the way a player would: which of their bars the hand beats and how big those bars are |
+| Showdown value | Whether it wins if the hand is checked down |
+| Earlier street | What the hand was before this card (a draw that came in, a draw that missed, a pair that got overtaken) |
+
+Numbers appear only where a player can compute them: outs, 2-and-4 equity, pot odds, bar sizes. Everything else
+is a band or a direction.
+
+### How the two fit together
+
+For the hand in question, the tool builds the candidate reasons from the explanation vocabulary, then uses the
+solver to test each one. A reason is kept only if it passes:
+
+1. **It sorts the bar in this spot.** Hands that share the property act alike, and hands that lack it act
+   differently (section 4.5, fitted on value gaps so that arbitrary mixes do not create false patterns).
+2. **It matters for this hand.** A matched pair shows it: the same hand without the backdoor draw, with the next
+   kicker down, without the card of the suit. If the action or its margin does not move, the property is true of
+   the hand but is not a reason.
+3. **Its mechanism is the one stated.** "Bets because it wins no showdown" is accepted only if the internal
+   breakdown shows the gain over checking comes from folds, not from calls by worse.
+
+The chain is ordered as a player would reason: bar first, then place in the bar, then the label that leads for
+that bar in that kind of decision, then tie-breakers. The prior research supplies the expected order per bar and
+decision; the per-spot tests confirm or override it.
+
+### Three levels, all in bar terms
+
+1. **The range.** How much of each bar acts, read from the two charts (who has more of the top bars, how wide the
+   bar is, what is above it). This sets how many hands the bar needs to supply.
+2. **Inside the bar.** Which property sorts it here and where the cut falls: "Top pair bets its top kickers and
+   checks the rest", "Air bets its draws and its weakest hands with a backdoor".
+3. **The hand.** Which side of the cut it is on, and why. If it sits on the cut, the explanation says so.
+
+### What changes for mixed and interchangeable hands
+
+The finding from section 4.3 is still needed, but it is said in table terms: "the bar needs about a third of
+these hands to bet; any hand with these properties does the job equally well; the solver's choice among them is
+not a pattern to learn". The group is described by the properties its members share, never by the method that
+found it.
+
+### Rules of thumb must be checked, and their misses reported
+
+Each table-level estimate is compared with the true figure inside the tool:
+
+- 2-and-4 draw equity against real draw equity (it overstates when outs are not clean);
+- the rough standing band against real equity against their range;
+- "has showdown value" against how often the hand actually wins when checked down.
+
+Where the estimate is close, it is used. Where it is wrong in a way that changes the answer, the explanation
+names the correction in table terms ("two of the flush outs pair the board, so count seven, not nine").
+
+### The explanation as a prediction
+
+Because every reason is a table-visible property, the chain is also a rule: bar + place + label + tie-breakers →
+action. That makes accuracy measurable:
+
+- **In the spot:** apply the rule to every hand in the bar and count how often it gives the solver's action, and
+  what a player would lose by following it. A chain that does not reproduce the bar is not shown as an
+  explanation.
+- **Across spots (later):** the same rule applied to other boards of the same kind. This is where the tool
+  becomes predictive, which is a later goal.
+
+### One boundary that needs a decision
+
+The opponent's reaction ("what folds to this bet") is strictly solver knowledge. A player estimates it. The
+proposal: the explanation may describe their reaction only by bar and in plain rules ("against a big bet they
+continue with Top pair or better and their draws"), and only where the solve confirms the rule. It never names
+their exact continuing range.
+
+---
+
 ## 0. How to read the evidence in this document
 
 | Tag | Meaning |
