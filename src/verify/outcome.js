@@ -5,6 +5,7 @@
 // hand beats. Nothing here is solved again.
 import { COMBOS } from '../constants.js';
 import { sharesCard } from '../cards/combos.js';
+import { equityOf } from '../features/equity.js';
 import { sceneAt } from '../pipeline.js';
 import { potAt } from '../solve/node.js';
 import { childOf } from '../solve/walk.js';
@@ -44,24 +45,33 @@ function heaviest(groups, better, plan) {
   return side.map((g) => ({ ids: g.ids.sort((a, b) => plan.weightOf(b) - plan.weightOf(a)), share: g.weight / plan.mass }));
 }
 
+/** The hand's equity against their hands as weighed, with the cards still to come: on the river, the share it beats. */
+function equityAgainst(ctx, weights, ahead) {
+  if (ctx.cards.length === 5 || ahead === null) return ahead;
+  const own = new Float64Array(COMBOS);
+  own[ctx.hand] = 1;
+  const equity = equityOf(ctx.cards, own, weights)[ctx.hand];
+  return Number.isFinite(equity) ? equity : null;
+}
+
 /**
- * Their hands the hand can meet, weighed by `weightOf`: { mass, ahead, better, worse }. `ahead` is
- * the share (by weight) the hand beats, ties counted half; `better` and `worse` are the heaviest
- * groups (by made hand and missed draw) that beat it and that it beats.
+ * Their hands the hand can meet, weighed by `weightOf`: { mass, ahead, equity, better, worse }.
+ * `ahead` is the share (by weight) the hand beats as the board stands, ties counted half; `equity`
+ * counts the cards still to come; `better` and `worse` are the heaviest groups (by made hand and
+ * missed draw) that beat it and that it beats.
  */
 function standsAgainst(ctx, weightOf) {
   const groups = new Map();
-  let mass = 0;
-  let won = 0;
+  const weights = Float64Array.from({ length: COMBOS }, (_, o) => (sharesCard(ctx.hand, o) ? 0 : Math.max(0, weightOf(o))));
+  let [mass, won] = [0, 0];
   for (let o = 0; o < COMBOS; o++) {
-    const weight = sharesCard(ctx.hand, o) ? 0 : weightOf(o);
-    if (!(weight > 0)) continue;
-    mass += weight;
-    won += weight * (ctx.rank[ctx.hand] > ctx.rank[o] ? 1 : ctx.rank[ctx.hand] === ctx.rank[o] ? 0.5 : 0);
-    addTo(groups, ctx, o, weight);
+    if (!(weights[o] > 0)) continue;
+    mass += weights[o];
+    won += weights[o] * (ctx.rank[ctx.hand] > ctx.rank[o] ? 1 : ctx.rank[ctx.hand] === ctx.rank[o] ? 0.5 : 0);
+    addTo(groups, ctx, o, weights[o]);
   }
-  const all = [...groups.values()];
-  return { mass, ahead: mass > 0 ? won / mass : null, better: heaviest(all, true, { weightOf, mass }), worse: heaviest(all, false, { weightOf, mass }) };
+  const [all, ahead, plan] = [[...groups.values()], mass > 0 ? won / mass : null, { weightOf, mass }];
+  return { mass, ahead, equity: equityAgainst(ctx, weights, ahead), better: heaviest(all, true, plan), worse: heaviest(all, false, plan) };
 }
 
 /** After a bet or raise: their answer by label, and how the hand stands against what folds and what continues. */
@@ -86,18 +96,18 @@ function priceOf(session, scene) {
 
 /**
  * { action, kind, share, rated, beats, price, answer } for hand `hand` taking action `k` at a node.
- * `beats`: how the hand stands against their whole range here ({ ahead, better, worse }).
+ * `beats`: how the hand stands against their whole range here ({ ahead, equity, better, worse }).
  * `price`: facing a bet, the share of the time a call has to win; else null.
  * `answer`: after a bet or raise, { shares, folds, continues }; else null.
  */
 export function outcomeOf(session, node, hand, k) {
   const scene = sceneAt(session, node);
   const { view } = scene;
-  const ctx = { scene, hand, rank: strengthsOf(session.cards), their: view.reach[1 - view.player] };
+  const ctx = { scene, hand, cards: session.cards, rank: strengthsOf(session.cards), their: view.reach[1 - view.player] };
   const kind = kindOf(view.actions[k]);
   const answer = kind === KIND.BET ? answerView(session, node, k, 1 - view.player) : null;
   return {
-    action: k, kind, share: view.probs[hand * view.n + k], rated: ratingOf(scene, hand, k), equity: scene.equity[hand],
+    action: k, kind, share: view.probs[hand * view.n + k], rated: ratingOf(scene, hand, k),
     beats: standsAgainst(ctx, (o) => ctx.their[o]), price: priceOf(session, scene), answer: answer && answered(ctx, answer)
   };
 }

@@ -305,6 +305,10 @@ action and for the action the hand plays most (`why.taken`, `why.main`):
   the price;
 - after a check: the share of their range the hand beats.
 
+Before the river each of these is told by the hand's equity against those hands with the cards still to come
+(one matchup from poker-rangeman per side), and the hand's draw is named beside it; on the river equity is the
+share the hand beats.
+
 The paragraph is then: the verdict on the action taken; what happens when you take it; the play and what
 happens then; and the hand beside its row (who of its neighbours takes the action, and which difference from
 them, tested by one card, is the reason). The group test by re-solve stays in `why.detail` and `why.conclusion`.

@@ -216,6 +216,8 @@ test('the answer starts from the action taken: a real mistake, what happens, and
   assert.ok(Math.abs(Object.values(checked.main.answer.shares).reduce((a, b) => a + b, 0) - 1) < 1e-6);
   assert.ok(Math.abs(folded.taken.price - 1 / 3) < 1e-6, 'a pot-sized bet asks a call to win one time in three');
   assert.ok(Math.abs(folded.taken.beats.ahead - 1 / 3) < 0.05, 'and the caller beats the bluffs: about a third of the bets');
+  assert.equal(folded.taken.beats.equity, folded.taken.beats.ahead, 'on the river equity is the share beaten');
+  assert.equal(checked.taken.draw, null);
   assert.equal(bare.taken, null);
   assert.equal(folded.labels[bet] ?? checked.labels[bet], 'all-in');
   for (const why of [checked, folded, bare]) assert.ok(!/undefined|NaN|null|allin/.test(why.prose), why.prose);

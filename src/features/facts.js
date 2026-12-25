@@ -77,5 +77,5 @@ export function differingFacts(scene, x, y) {
 /** What a hand is, as a group of the other range is named: its made hand and, where it has one, its missed draw. */
 export function groupName(board, h) {
   const kind = kindName(board, h);
-  return board.missed[h] < NO_MISSED_DRAW ? `${kind}, ${MISSED_NAMES[board.missed[h]]}` : kind;
+  return board.missed[h] < NO_MISSED_DRAW ? `${kind} with a ${MISSED_NAMES[board.missed[h]]}` : kind;
 }

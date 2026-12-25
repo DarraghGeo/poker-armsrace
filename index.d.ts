@@ -121,7 +121,10 @@ export interface Gap {
 
 /** Their hands on one side of the hand: the share it beats, and the heaviest groups that beat it and that it beats. */
 export interface Side {
+  /** The share the hand beats as the board stands. */
   ahead: number | null;
+  /** Its equity against them with the cards still to come (on the river, the same as `ahead`). */
+  equity: number | null;
   better: { what: string; examples: string[]; share: number }[];
   worse: { what: string; examples: string[]; share: number }[];
 }
@@ -133,7 +136,9 @@ export interface Outcome {
   share: number;
   /** How the solve rates it for the hand: played, a close call, a clear loss, or not told apart. */
   rated: 'played' | 'close' | 'clear' | 'unsure';
-  river: boolean; equity: number | null;
+  river: boolean;
+  /** The hand's draw, while cards are still to come; null on the river or with none. */
+  draw: string | null;
   /** How the hand stands against their whole range here. */
   beats: Side;
   /** Facing a bet: the share of the time a call has to win. Null otherwise. */
