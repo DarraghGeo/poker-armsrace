@@ -4,7 +4,7 @@
 // from most of them are named. Only properties the probe test found to change the hand's play
 // are given as the why; the rest are left out.
 import { BAR_NAMES, COMBOS } from '../constants.js';
-import { COMBO_NAMES } from '../cards/combos.js';
+import { COMBO_NAMES, shapeOf } from '../cards/combos.js';
 import { FACTS, valueOf } from '../features/facts.js';
 import { playOf } from '../verify/play.js';
 
@@ -32,15 +32,8 @@ function rowOf(scene, hand) {
   return ids.sort((a, b) => reach[b] - reach[a]);
 }
 
-/** A hand's name without its suits: "QTo", "QTs" or "88". Suits alone do not make a different hand. */
-function shapeOf(h) {
-  const [r1, s1, r2, s2] = COMBO_NAMES[h];
-  if (r1 === r2) return r1 + r2;
-  return `${r1}${r2}${s1 === s2 ? 's' : 'o'}`;
-}
-
 /** The first few distinct hands of a group, by shape, heaviest first. */
-const distinct = (group) => [...new Set(group.map(shapeOf))].slice(0, NAMED);
+const distinct = (group) => [...new Set(group.map((h) => shapeOf(COMBO_NAMES[h])))].slice(0, NAMED);
 
 /** The value most of a group holds for a fact, and the share of the group (by weight) that differs from the hand. */
 function against(scene, item, hand, group) {

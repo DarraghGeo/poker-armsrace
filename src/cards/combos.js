@@ -43,3 +43,10 @@ export function sharesCard(x, y) {
   const b = cardB(x);
   return a === cardA(y) || a === cardB(y) || b === cardA(y) || b === cardB(y);
 }
+
+/** A hand's name without its suits: "QTo", "QTs" or "88". Suits alone do not make a different hand. */
+export function shapeOf(name) {
+  const [r1, s1, r2, s2] = name;
+  if (r1 === r2) return r1 + r2;
+  return `${r1}${r2}${s1 === s2 ? 's' : 'o'}`;
+}

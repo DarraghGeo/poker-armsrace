@@ -19,7 +19,7 @@ export function spoken(label, pot) {
 }
 
 /** Rewrites every solver label in a line as it is spoken. */
-const say = (pot) => (text) => text.replace(/\b(bet|raise) \d+(\.\d+)?/g, (label) => spoken(label, pot));
+const say = (pot) => (text) => text.replace(/\b(bet|raise)(s?) (\d+(?:\.\d+)?)/g, (_, verb, s, amount) => spoken(`${verb} ${amount}`, pot).replace(verb, verb + s));
 
 function handPlay(scene, hand) {
   const { view } = scene;

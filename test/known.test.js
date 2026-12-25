@@ -179,6 +179,7 @@ test('every property of the hand gets a tested verdict, and each variation is a 
   assert.ok(why.detail.some((line) => line.includes('Its cards block')));
   assert.ok(why.points[0].startsWith('QhJd plays:') && why.points[1].startsWith('Its row, Air'));
   assert.ok(why.prose.startsWith('QhJd '));
+  assert.ok(!/\bbets? \d/.test(why.prose) && !/undefined|NaN/.test(why.prose), 'bets are spoken as a share of the pot');
   assert.ok(why.neighbours.gaps.every((gap) => Math.abs(gap.hand - gap.row) >= 0.2));
   assert.ok(why.neighbours.gaps.every((gap) => new Set(gap.others).size === gap.others.length && gap.others.every((name) => /^[2-9TJQKA]{2}[so]?$/.test(name))));
 });

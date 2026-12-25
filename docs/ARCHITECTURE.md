@@ -267,3 +267,8 @@ Each sentence is filled from one finding and dropped when there is none: the han
 the action; the neighbours that take it and the tested properties on which they differ; the groups of the other
 range's hands the difference runs through, with how they answer; and the one-card change after which the hand
 would take the action too. `why.points` keeps the line-by-line form.
+
+The paragraph is worded the way hand-review coaches speak (second person; "showdown value", "blocks",
+"unblocks", "top/bottom of your hands"; their hands named as shapes such as K4s). The equity bands are spoken
+as showdown value on the river. Only the wording is fixed: which sentences appear and every hand, share and
+property in them come from the spot's own findings.
