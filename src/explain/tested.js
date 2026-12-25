@@ -26,10 +26,11 @@ const NOUN = Object.freeze({
 });
 const REASONS_SAID = 3;
 
-/** A value with the article it is spoken with: "a good kicker", "the top kicker". */
+/** A value with the article it is spoken with: "a good kicker", "the top kicker", "an open-ended straight draw". */
 function withArticle(value) {
   if (/^top kicker/.test(value)) return `the ${value}`;
-  return /^(good|weak|missed|flush|straight|gutshot|open|backdoor)/.test(value) ? `a ${value}` : value;
+  if (/^open/.test(value)) return `an ${value}`;
+  return /^(good|weak|missed|flush|straight|gutshot|backdoor|nut)/.test(value) ? `a ${value}` : value;
 }
 
 /** A property's value as something a hand has; equity standing is showdown value on the river. */
@@ -58,8 +59,19 @@ function directOf(why, gap) {
   return why.properties.variations.filter(is).sort((a, b) => moveOf(why, gap, b.play) - moveOf(why, gap, a.play))[0] ?? null;
 }
 
-/** The differences from most of the neighbours that a variation carries. */
-const carried = (gap, v) => gap.apart.filter((d) => !DERIVED.has(d.property) && v.changed.some((x) => x.property === d.property && x.there === d.there));
+/**
+ * The differences from most of the neighbours that a variation changes on the hand, each with what
+ * the hand `became`; `loose` where that is not the neighbours' own value, kept only where nothing
+ * but showdown value was changed to their value. Showdown value, which follows from the rest, comes last.
+ */
+function carried(gap, v) {
+  const changeOf = (d) => v.changed.find((x) => x.property === d.property);
+  const found = gap.apart.filter((d) => !DERIVED.has(d.property) && changeOf(d));
+  const told = found.map((d) => ({ ...d, became: changeOf(d).there, loose: changeOf(d).there !== d.there }));
+  const exact = told.filter((d) => !d.loose);
+  const kept = exact.some((d) => d.property !== 'standing') ? exact : told;
+  return kept.sort((a, b) => (a.property === 'standing' ? 1 : 0) - (b.property === 'standing' ? 1 : 0));
+}
 
 /**
  * The differences that are the reason and those shown not to be. The reason is shown by turning
@@ -71,10 +83,9 @@ function sorted(why, gap) {
   const confirmed = tests.filter((t) => t.move >= CONFIRMS).sort((a, b) => b.move - a.move);
   const direct = directOf(why, gap);
   const lead = direct && carried(gap, direct).length ? direct : confirmed[0]?.variation ?? null;
-  if (!lead) return { lead, reasons: [], refuted: [] };
-  const moved = new Set(lead.changed.map((x) => x.property));
+  const moved = new Set((lead?.changed ?? []).map((x) => x.property));
   const refuted = tests.filter((t) => t.move < REFUTES && !moved.has(t.property));
-  return { lead, reasons: carried(gap, lead), refuted: onePerNoun(refuted).slice(0, REFUTED_SAID) };
+  return { lead, reasons: lead ? carried(gap, lead) : [], refuted: onePerNoun(refuted).slice(0, REFUTED_SAID) };
 }
 
 /** Tests kept one per noun, so the three blocking facts are told once. */
@@ -97,7 +108,9 @@ function becomes(gap, v) {
 }
 
 function reasonSentence(why, found, gap) {
-  return `${differWords(why, found)} That is what does it: make yours ${handSaid(found.lead.hand)} and ${becomes(gap, found.lead)}.`;
+  const loose = found.reasons.filter((t) => t.loose && !BLOCKING.has(t.property)).map((t) => has(why, t.property, t.became));
+  const as = loose.length ? ` (${list(loose)})` : '';
+  return `${differWords(why, found)} That is what does it: make yours ${handSaid(found.lead.hand)}${as} and ${becomes(gap, found.lead)}.`;
 }
 
 function refutedSentence(why, t) {
@@ -196,6 +209,12 @@ export function testedWords(why, gap, rowName) {
   if (found.lead) return withBlockers(why, { lead: found.lead, sentences: [who, reasonSentence(why, found, gap), ...found.refuted.map((t) => refutedSentence(why, t))] });
   const untested = gap.apart.filter((d) => !DERIVED.has(d.property) && !BLOCKING.has(d.property) && !testOf(why, gap, d)).slice(0, REASONS_SAID);
   if (untested.length) return { lead: null, blockers: false, sentences: [who, untestedSentence(why, untested)] };
+  return withBlockers(why, unfound(why, gap, { who, refuted: found.refuted }));
+}
+
+/** No difference from the neighbours moves the hand: those shown not to be it, then the nearest change that does. */
+function unfound(why, gap, told) {
   const other = fallback(why, gap);
-  return withBlockers(why, { lead: other.lead, sentences: [who, 'Nothing that most of them have and you do not does it when it is changed on your hand.', ...other.sentences] });
+  const none = told.refuted.length ? told.refuted.map((t) => refutedSentence(why, t)) : ['Nothing that most of them have and you do not does it when it is changed on your hand.'];
+  return { lead: other.lead, sentences: [told.who, ...none, ...other.sentences] };
 }

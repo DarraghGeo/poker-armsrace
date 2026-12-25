@@ -79,3 +79,12 @@ export function groupName(board, h) {
   const kind = kindName(board, h);
   return board.missed[h] < NO_MISSED_DRAW ? `${kind} with a ${MISSED_NAMES[board.missed[h]]}` : kind;
 }
+
+/**
+ * A number shared by the hands `groupName` names alike: the same made hand (or, with none, the
+ * same high card) and the same missed draw.
+ */
+export function groupCode(board, h) {
+  const made = board.kind[h] === NO_FACT ? KIND_NAMES.length + board.highCard[h] : board.kind[h];
+  return made * MISSED_NAMES.length + board.missed[h];
+}

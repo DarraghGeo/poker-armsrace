@@ -4,13 +4,14 @@
 // card by card from the spot itself: no slice of "strong" or "weak" hands is assumed.
 import { COMBOS } from '../constants.js';
 import { cardA, cardB } from '../cards/combos.js';
+import { groupCode } from '../features/facts.js';
 
 /** The groups kept per card: the heaviest first. */
 const GROUPS = 6;
 const holds = (o, card) => cardA(o) === card || cardB(o) === card;
 
 function addTo(groups, scene, o, weight) {
-  const key = `${scene.board.kind[o]},${scene.board.missed[o]}`;
+  const key = groupCode(scene.board, o);
   if (!groups.has(key)) groups.set(key, { ids: [], weight: 0 });
   groups.get(key).ids.push(o);
   groups.get(key).weight += weight;

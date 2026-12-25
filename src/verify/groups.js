@@ -5,6 +5,7 @@
 // plays together is one the difference rests on. Where no single group does, groups are added
 // until the two play together and the set is pruned. A control removes as much of hands that treat
 // the two alike. Nothing says beforehand which groups matter.
+import { groupCode } from '../features/facts.js';
 import { COMBOS } from '../constants.js';
 import { sharesCard } from '../cards/combos.js';
 import { playDistance } from '../explain/compare.js';
@@ -46,7 +47,7 @@ function grouped(scene, rank, plan) {
     if (!(reach[o] > 0)) continue;
     const codes = { blocks: blockCode(plan.x, plan.y, o), beats: beatCode(rank, plan.x, plan.y, o) };
     if (codes.blocks + codes.beats === 0) { alike.push(o); continue; }
-    const key = [codes.blocks, codes.beats, scene.board.kind[o], scene.board.missed[o]].join();
+    const key = [codes.blocks, codes.beats, groupCode(scene.board, o)].join();
     if (!groups.has(key)) groups.set(key, newGroup(scene, o, codes));
     groups.get(key).ids.push(o);
     groups.get(key).weight += reach[o];

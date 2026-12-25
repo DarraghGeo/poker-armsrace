@@ -40,6 +40,7 @@ export function outcomeData(scene, o, hand) {
 const them = (g) => `their ${g.what} (${list(g.examples)})`;
 const like = (g) => (g ? `, like ${them(g)}` : '');
 const beat = (o) => (o.river ? 'beat' : 'are ahead of');
+const alreadyBeat = (o) => (o.river ? 'already beat' : 'are already ahead of');
 /** The hand against one side of their range: the share it beats on the river, its equity before. */
 const stands = (o, side) => (o.river ? `beat ${pct(side.ahead)}` : `have ${pct(side.equity)} equity${o.draw ? ` with your ${o.draw}` : ''}`);
 /** [behind, ahead] as said of "you" and of "it", on the river and before it. */
@@ -61,9 +62,9 @@ function foldWords(o) {
   if ((shares.fold ?? 0) < LITTLE) return `When you ${youVerb(o.action)}, almost nothing folds.`;
   const head = `When you ${youVerb(o.action)}, they fold ${pct(shares.fold)} of the time.`;
   const better = 1 - folds.ahead;
-  if (better < FEW) return `${head} What folds is hands you already ${beat(o)}${like(folds.worse[0])}.`;
+  if (better < FEW) return `${head} What folds is hands you ${alreadyBeat(o)}${like(folds.worse[0])}.`;
   if (better >= MOST) return `${head} Most of what folds was ahead of you${like(folds.better[0])}.`;
-  return `${head} ${pct(better)} of what folds was ahead of you${like(folds.better[0])}; the rest you already ${beat(o)}.`;
+  return `${head} ${pct(better)} of what folds was ahead of you${like(folds.better[0])}; the rest you ${alreadyBeat(o)}.`;
 }
 
 /** After a bet: how the hand stands against the hands that do not fold. */

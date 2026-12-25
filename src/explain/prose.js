@@ -71,7 +71,7 @@ function wrongBeside(why, gap) {
 
 /** The hand beside its row: the row's play, and what sets the hand apart from the hands on the other side. */
 function beside(why) {
-  const wrong = why.taken && why.taken.share < MOSTLY;
+  const wrong = why.taken && why.taken.share < LITTLE;
   if (wrong && why.neighbours.focus) return [rowSentence(why), ...wrongBeside(why, why.neighbours.focus)];
   const gap = why.neighbours.gaps[0];
   if (!gap) return [rowSentence(why), ...stopsIf(why)];

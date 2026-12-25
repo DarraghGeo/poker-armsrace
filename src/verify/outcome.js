@@ -6,6 +6,7 @@
 import { COMBOS } from '../constants.js';
 import { sharesCard } from '../cards/combos.js';
 import { equityOf } from '../features/equity.js';
+import { groupCode } from '../features/facts.js';
 import { sceneAt } from '../pipeline.js';
 import { potAt } from '../solve/node.js';
 import { childOf } from '../solve/walk.js';
@@ -33,7 +34,7 @@ function ratingOf(scene, hand, k) {
 
 function addTo(groups, ctx, o, weight) {
   const better = ctx.rank[o] > ctx.rank[ctx.hand];
-  const key = `${better},${ctx.scene.board.kind[o]},${ctx.scene.board.missed[o]}`;
+  const key = groupCode(ctx.scene.board, o) * 2 + (better ? 1 : 0);
   if (!groups.has(key)) groups.set(key, { better, ids: [], weight: 0 });
   groups.get(key).ids.push(o);
   groups.get(key).weight += weight;
