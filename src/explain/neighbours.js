@@ -66,16 +66,20 @@ function setsApart(ctx, group) {
   return out;
 }
 
+/** The heaviest of a group as { hand, measures }: the neighbour the hand is measured against; null for an empty group. */
+const exampleOf = (ctx, group) => (group.length ? { hand: COMBO_NAMES[group[0]], measures: ctx.measure(group[0]) } : null);
+
 /**
  * One action beside the row: the hand's share and the row's, the neighbours on the other side
  * (those that mostly take it where `less`, those that leave it otherwise: `others` the heaviest few,
- * `shapes` all of them), and what sets the hand apart from them.
+ * `shapes` all of them, `example` the heaviest with its measures), and what sets the hand apart from them.
  */
 function gapOf(ctx, k, less) {
   const { view } = ctx.scene;
   const share = (h) => view.probs[h * view.n + k];
   const others = ctx.row.filter((h) => (less ? share(h) >= TAKES : share(h) < LEAVES));
-  return { action: view.actions[k], hand: share(ctx.hand), row: ctx.rowPlay[k], less, others: distinct(others), shapes: shapesOf(others), apart: others.length ? setsApart(ctx, others) : [] };
+  const told = { others: distinct(others), shapes: shapesOf(others), example: exampleOf(ctx, others), apart: others.length ? setsApart(ctx, others) : [] };
+  return { action: view.actions[k], hand: share(ctx.hand), row: ctx.rowPlay[k], less, ...told };
 }
 
 /** The actions the hand plays more or less than its row, widest gap first. */
@@ -104,11 +108,12 @@ function gapWords(data, gap, said) {
  * { data, words } for a hand beside its row. `properties` is the property analysis's data: it
  * marks which differences were found to change the hand's play. `asked` is the label of the action
  * the answer is about, or null: `data.focus` then sets the hand beside the neighbours that take it.
+ * `measure(h)` gives a hand's measures (see verify/meters.js).
  */
 export function neighbourWords(scene, hand, plan) {
   const row = rowOf(scene, hand);
   const matters = new Set(plan.properties.properties.filter((p) => p.verdict === 'a reason' || p.verdict === 'tied to other properties').map((p) => p.property));
-  const ctx = { scene, hand, row, matters, rowPlay: playOf(scene.view, [...row, hand]) };
+  const ctx = { scene, hand, row, matters, measure: plan.measure, rowPlay: playOf(scene.view, [...row, hand]) };
   const gaps = gapsOf(ctx);
   const k = scene.view.actions.indexOf(plan.asked);
   const data = { row: BAR_NAMES[scene.board.bars[hand]], neighbours: row.length, gaps, focus: k >= 0 ? gapOf(ctx, k, true) : null };

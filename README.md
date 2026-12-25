@@ -43,8 +43,8 @@ explainer.close();
 `why(hand, line, chosen)` takes `chosen` as the action the player took. `why.prose` is a short paragraph to the
 player:
 
-1. **The verdict.** Whether the hand takes that action, and whether the solve rates it a real mistake or a
-   close call (`why.taken.rated`).
+1. **The verdict.** Whether the hand takes that action; where it never does but the solve rates it almost as
+   good, that it is close (`why.taken.rated`).
 2. **What happens when you take it** (`why.taken`). After a bet: how often they fold, whether what folds was
    ahead of you, and how much of what continues you beat, with their hands named. Facing a bet: what you beat
    of the hands that bet, against what the price asks. After a check: what you beat.
@@ -53,6 +53,8 @@ player:
    difference from them is the reason. Every hand one change of a card away is put into the range at a tiny
    weight where it is missing and the spot is solved again; the difference that moves the hand's play when it
    is made on the hand is the reason, and one that leaves the play alone is said not to be.
+   Then what that change does: whether the other hand gets different folds, does differently when called, or
+   wins a different share at showdown (only the widest of the three is told).
 5. **Blockers, card by card**, where the hand it would need to be has the same showdown value: which of their
    hands each card takes out, with examples, and how those hands answer.
 6. Where the range never takes the action at all, it resizes every row of each range and names what brings it in.

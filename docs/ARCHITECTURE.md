@@ -312,3 +312,13 @@ share the hand beats.
 The paragraph is then: the verdict on the action taken; what happens when you take it; the play and what
 happens then; and the hand beside its row (who of its neighbours takes the action, and which difference from
 them, tested by one card, is the reason). The group test by re-solve stays in `why.detail` and `why.conclusion`.
+
+### What a change of hand does
+
+After the one-card test, `effectSentence` (explain/tested.js) sets the hand's measures beside the other hand's
+(the variation the test used, or, where one card cannot make the difference, the heaviest neighbour on the
+other side: `gap.example`). Three things are compared: the folds a bet gets, how the hand does when called, and
+what it wins at showdown (equity before the river). What stays the same is said, and the widest change is told;
+where nothing moves and the blocked shares do, the blockers follow card by card. This is what answers "why do
+those hands do it": a fact such as a missed draw names the hands, the measures say what the difference is worth.
+The verdict no longer says "a real mistake": that the hand never takes the action already says it.

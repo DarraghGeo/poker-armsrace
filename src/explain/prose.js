@@ -1,13 +1,13 @@
 // The answer as a short paragraph, spoken to the player the way a coach reviews a hand. It starts
-// from the action the player took: whether the hand takes it, and whether the solve rates it a
-// real mistake. Then what happens when you take it (what folds, what continues, what you beat),
+// from the action the player took: whether the hand takes it (and, where it never does, whether
+// the solve rates it a close call). Then what happens when you take it (what folds, what continues, what you beat),
 // what the hand does instead and what happens then, and last the hand beside the hands of its
 // row: which of them do the other thing and which difference from them, tested by changing one
 // card, is the reason. The wording is fixed; every fact in it is read from this spot's findings,
 // and a sentence with no finding behind it is left out.
 import { byPrice, outcomeWords } from './outcome.js';
 import { doesWords, handSaid, itVerb, list, pct, PLACE, shares, youVerb } from './said.js';
-import { blockerSentence, changeWords, testedWords } from './tested.js';
+import { blockerSentence, changeWords, effectSentence, testedWords } from './tested.js';
 
 const LITTLE = 0.05;
 const MOSTLY = 0.5;
@@ -15,9 +15,8 @@ const ROW_SAID = 3;
 /** A variation counts as playing differently from this distance. */
 const DIFFERENT = 0.5;
 const GERUND = Object.freeze({ check: 'Checking', call: 'Calling', fold: 'Folding', raise: 'Raising' });
-const RATED = Object.freeze({
-  clear: ' The solve rates it clearly worse, so this is a real mistake.', close: ' The solve rates the two plays almost the same, though, so it is a small one.', unsure: '', played: ''
-});
+/** Said after a play the hand never makes, only where the solve rates it almost as good as the hand's own. */
+const CLOSE = ' It is close, though: the two plays are worth almost the same to this hand.';
 const valueOf = (why, key) => why.properties.properties.find((p) => p.property === key)?.value;
 const rowName = (why) => `${why.row.bar.toLowerCase()} hands`;
 /** An action as the subject of a sentence: "Checking", or the bet's size. */
@@ -29,7 +28,7 @@ function verdict(why) {
   if (!t) return `${hand} ${doesWords(why.play)} here.`;
   if (t.share >= MOSTLY) return `${named(t.action)} is right with ${hand}: it ${doesWords(why.play)} here.`;
   if (t.share >= LITTLE) return `${named(t.action)} is part of the mix with ${hand}: it ${doesWords(why.play)} here.`;
-  return `${hand} never ${itVerb(t.action)} here: it ${doesWords(why.play)}.${RATED[t.rated]}`;
+  return `${hand} never ${itVerb(t.action)} here: it ${doesWords(why.play)}.${t.rated === 'close' ? CLOSE : ''}`;
 }
 
 /** What happens with the action taken, then with the play the hand makes where that is another. */
@@ -60,7 +59,7 @@ function stopsIf(why) {
   const moved = why.properties.variations.filter((v) => v.away >= DIFFERENT);
   const best = moved.sort((a, b) => leavesRow(a) - leavesRow(b) || a.changed.length - b.changed.length || b.away - a.away)[0];
   if (!best) return ['No change of one card makes it play differently.'];
-  return [`It takes a different hand to play differently: as ${handSaid(best.hand)}${changeWords(why, best)} it ${doesWords(best.play)}.`, blockerSentence(why, best)].filter(Boolean);
+  return [`It takes a different hand to play differently: as ${handSaid(best.hand)}${changeWords(why, best)} it ${doesWords(best.play)}.`, effectSentence(why, best), blockerSentence(why, best)].filter(Boolean);
 }
 
 /** The hand beside its row for an action taken wrongly: who of the row does take it, and what they have. */

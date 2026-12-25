@@ -83,3 +83,12 @@ function readOn(on, node, plan, ids) {
 export function propertiesOf(session, node, hand, k) {
   return withProbes(session, node, hand, (on, ids) => readOn(on, node, { hand, k }, ids));
 }
+
+/**
+ * A function giving any hand's measures at a node (see meters.js), taken against the same action
+ * as the measures `propertiesOf` gives for `hand`: for the hands of its row it is set beside.
+ */
+export function meterAt(session, node, hand, k) {
+  const ctx = { scene: sceneAt(session, node), rank: strengthsOf(session.cards), answer: answerFor(session, node, hand, k).answer };
+  return (h) => metersOf(ctx, h);
+}

@@ -115,6 +115,8 @@ export interface Gap {
   less: boolean;
   /** Those neighbours as distinct hands ('KQo'): the heaviest few, and all of them. */
   others: string[]; shapes: string[];
+  /** The heaviest of them with its measures, taken on the same action as the hand's; null where there are none. */
+  example: { hand: string; measures: Measures } | null;
   /** The properties on which most of them differ from the hand. `matters`: the one-card test found it to change the hand's play. */
   apart: { property: string; here: string; there: string; examples: string[]; matters: boolean }[];
 }

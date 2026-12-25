@@ -46,7 +46,7 @@ function dataOf(scene, hand, parts) {
   const levels = levelsOf(scene, hand);
   const taken = parts.outcomes.taken && outcomeData(scene, parts.outcomes.taken, hand);
   const conclusion = parts.conclusion?.data ?? null;
-  const neighbours = neighbourWords(scene, hand, { properties: parts.properties.data, asked: taken?.action ?? conclusion?.action ?? null });
+  const neighbours = neighbourWords(scene, hand, { properties: parts.properties.data, asked: taken?.action ?? conclusion?.action ?? null, measure: parts.measure });
   const data = {
     hand: COMBO_NAMES[hand], situation: levels.situation, play: handPlay(scene, hand), range: levels.range, row: levels.row,
     taken, main: outcomeData(scene, parts.outcomes.main, hand), neighbours: neighbours.data, properties: parts.properties.data, conclusion

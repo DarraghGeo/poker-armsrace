@@ -202,7 +202,7 @@ test('what each card blocks is read card by card, and the prose names real hands
   assert.ok(why.words.length >= 2 && why.words.every((line) => line.endsWith('.')));
 });
 
-test('the answer starts from the action taken: a real mistake, what happens, and the play', () => {
+test('the answer starts from the action taken: the verdict, what happens, and the play', () => {
   const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
   const bet = Object.keys(explainer.facts('AhAd').play).find((label) => label !== 'check');
   const checked = explainer.why('AhAd', [], 'check');
@@ -210,7 +210,7 @@ test('the answer starts from the action taken: a real mistake, what happens, and
   const bare = explainer.why('AhAd');
   explainer.close();
   assert.equal(checked.taken.rated, 'clear');
-  assert.ok(checked.words[0].includes('never checks') && checked.words[0].includes('real mistake'));
+  assert.ok(checked.words[0].includes('never checks') && !checked.prose.includes('real mistake'));
   assert.equal(checked.main.action, bet);
   assert.ok(checked.main.answer.continues.ahead > 0.99, 'the best hand beats everything that calls');
   assert.ok(Math.abs(Object.values(checked.main.answer.shares).reduce((a, b) => a + b, 0) - 1) < 1e-6);
@@ -221,4 +221,17 @@ test('the answer starts from the action taken: a real mistake, what happens, and
   assert.equal(bare.taken, null);
   assert.equal(folded.labels[bet] ?? checked.labels[bet], 'all-in');
   for (const why of [checked, folded, bare]) assert.ok(!/undefined|NaN|null|allin/.test(why.prose), why.prose);
+});
+
+test('what a change of hand does is told by the widest of folds, called and showdown', async () => {
+  const { effectSentence } = await import('../src/explain/tested.js');
+  const measures = (fold, ahead, beats) => ({ facing: { fold }, aheadWhenCalled: ahead, beats, equity: beats, removes: null });
+  const why = { hand: 'QcJc', play: { check: 1 }, taken: { action: 'B150' }, properties: { river: true, measuredOn: 'B150', measures: measures(0.68, 0, 0.25) } };
+  const told = effectSentence(why, { hand: 'Qc6c', swapped: null, measures: measures(0.69, 0, 0.18) });
+  assert.ok(told.includes('gets the same folds with B150') && told.includes('does no better when called'), told);
+  assert.ok(told.includes('beats 18% of their range at showdown where you beat 25%'), told);
+  const facing = { ...why, play: { fold: 1 }, taken: { action: 'call' }, properties: { ...why.properties, measuredOn: 'raise' } };
+  const price = effectSentence(facing, { hand: 'AhJh', swapped: null, measures: measures(0.5, 0.3, 0.4) });
+  assert.ok(!price.includes('folds') && price.includes('of the hands that bet'), price);
+  assert.equal(effectSentence(why, null), null);
 });

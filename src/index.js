@@ -11,7 +11,7 @@ import { normalizeSpot } from './spot/normalize.js';
 import { conclusionWords } from './explain/conclude.js';
 import { propertyWords } from './explain/properties.js';
 import { whyOf } from './explain/why.js';
-import { propertiesOf } from './verify/properties.js';
+import { meterAt, propertiesOf } from './verify/properties.js';
 import { concludeOf, contrastAction } from './verify/conclude.js';
 import { outcomeOf } from './verify/outcome.js';
 import { sizeDrivers } from './verify/sizes.js';
@@ -78,7 +78,7 @@ function whyIn(session, hand, line, chosen) {
   const properties = propertyWords(propertiesOf(on, node, combo, k), combo, chosen ?? null);
   const conclusion = k < 0 ? null : conclusionWords(concludeOf(on, node, combo, { k, named: chosen !== undefined }), combo);
   const outcomes = { taken: chosen === undefined ? null : outcomeOf(on, node, combo, k), main: outcomeOf(on, node, combo, mostPlayed(scene.view, combo)) };
-  const why = whyOf(scene, combo, { properties, conclusion, outcomes });
+  const why = whyOf(scene, combo, { properties, conclusion, outcomes, measure: meterAt(on, node, combo, k) });
   return readThrough(why, comboId(hand), combo);
 }
 

@@ -3,7 +3,8 @@
 // variations: where giving the hand the neighbours' value moves it to their side of the action,
 // that property is the reason; where it leaves the play alone, it is said not to be. A change in
 // what the hand blocks is told card by card: which of their hands each card sits in, with
-// examples, and how those hands answer.
+// examples, and how those hands answer. After the test comes what the change does: whether the
+// other hand gets different folds, does differently when called, or wins a different share at showdown.
 import { shapeOf } from '../cards/combos.js';
 import { cardSaid, doesWords, handSaid, itVerb, list, often, pct, SHOWDOWN, youVerb } from './said.js';
 
@@ -12,6 +13,8 @@ const CONFIRMS = 0.25;
 const REFUTES = 0.1;
 const SAME_SHOWDOWN = 0.05;
 const BLOCK_MOVED = 0.03;
+/** The folds a bet gets count as changed from this move in their share. */
+const FOLDS_MOVED = 0.03;
 const REFUTED_SAID = 2;
 const GROUPS_SAID = 2;
 const EXAMPLES = 2;
@@ -110,7 +113,7 @@ function becomes(gap, v) {
 function reasonSentence(why, found, gap) {
   const loose = found.reasons.filter((t) => t.loose && !BLOCKING.has(t.property)).map((t) => has(why, t.property, t.became));
   const as = loose.length ? ` (${list(loose)})` : '';
-  return `${differWords(why, found)} That is what does it: make yours ${handSaid(found.lead.hand)}${as} and ${becomes(gap, found.lead)}.`;
+  return `${differWords(why, found)} Make yours ${handSaid(found.lead.hand)}${as} and ${becomes(gap, found.lead)}.`;
 }
 
 function refutedSentence(why, t) {
@@ -151,10 +154,57 @@ export function blockerSentence(why, v) {
   if (!label) return null;
   const { measures, measuredOn } = why.properties;
   const plan = { label, kept: [why.hand.slice(0, 2), why.hand.slice(2)].find((card) => card !== v.swapped.from) };
-  const head = `${handSaid(v.hand)} beats as much of their range as you do, so the difference is in what it blocks.`;
   const mine = `Your ${cardSaid(v.swapped.from)} takes out hands that ${youVerb(label)} when you ${youVerb(measuredOn)}: ${cardWords(why, v.swapped.from, plan)}.`;
   const its = `The ${cardSaid(v.swapped.to)} takes out ${cardWords(why, v.swapped.to, plan)}.`;
-  return `${head} ${mine} ${its} In all you block ${pct(measures.removes[label])} of the hands that ${youVerb(label)}, and ${handSaid(v.hand)} blocks ${pct(v.measures.removes[label])}.`;
+  return `${mine} ${its} In all you block ${pct(measures.removes[label])} of the hands that ${youVerb(label)}, and ${handSaid(v.hand)} blocks ${pct(v.measures.removes[label])}.`;
+}
+
+/** One measure set beside another hand's: what to say where it is the same, or how it changed and by how much; null where either is missing. */
+function part(mine, its, plan) {
+  if (!Number.isFinite(mine) || !Number.isFinite(its)) return null;
+  const size = Math.abs(mine - its);
+  return size < plan.moved ? { same: plan.same } : { changed: plan.changed(mine, its), size };
+}
+
+/** Whether the hand is facing a bet at this decision. */
+const facingBet = (why) => 'fold' in why.play;
+
+/**
+ * How often a bet gets a fold, and how the hand does when called: the hand beside another, on the
+ * action measured. Left out facing a bet unless the raise is what was asked about.
+ */
+function betParts(why, other) {
+  const [m, o, on] = [why.properties.measures, other.measures, why.properties.measuredOn];
+  if (facingBet(why) && on !== why.taken?.action) return [];
+  const folds = { moved: FOLDS_MOVED, same: `gets the same folds with ${on}`, changed: (a, b) => `gets a fold ${pct(b)} of the time with ${on} where you get one ${pct(a)}` };
+  const called = { moved: SAME_SHOWDOWN, same: 'does no better when called', changed: (a, b) => `beats ${pct(b)} of the hands that call where you beat ${pct(a)}` };
+  return [part(m.facing?.fold, o.facing?.fold, folds), part(m.aheadWhenCalled, o.aheadWhenCalled, called)];
+}
+
+/** What the hand wins without a bet: the share of their range it beats on the river, its equity before. */
+function showdownPart(why, other) {
+  const [m, o] = [why.properties.measures, other.measures];
+  const whom = facingBet(why) ? 'of the hands that bet' : 'of their range at showdown';
+  if (!why.properties.river) return part(m.equity, o.equity, { moved: SAME_SHOWDOWN, same: 'has the same equity', changed: (a, b) => `has ${pct(b)} equity where you have ${pct(a)}` });
+  return part(m.beats, o.beats, { moved: SAME_SHOWDOWN, same: 'has the same showdown value', changed: (a, b) => `beats ${pct(b)} ${whom} where you beat ${pct(a)}` });
+}
+
+/** The closing of a comparison in which no measure moved: the blockers where they will be told, else a fine choice. */
+const SAME_END = Object.freeze({ true: 'so what is left is what the cards block', false: 'so the two are worth about the same here and the choice between them is a fine one' });
+
+/**
+ * What changes between the hand and another ({ hand, measures }: a variation of it or a neighbour)
+ * in the three things a play is worth by: the folds a bet gets, how it does when called, and what
+ * it wins at showdown. Only the widest change is told. Null where the other has no measures.
+ */
+export function effectSentence(why, other) {
+  if (!other?.measures) return null;
+  const parts = [...betParts(why, other), showdownPart(why, other)].filter(Boolean);
+  const [same, changed, name] = [parts.map((p) => p.same).filter(Boolean), parts.filter((p) => p.changed).sort((a, b) => b.size - a.size), handSaid(other.hand)];
+  if (!parts.length) return null;
+  if (!changed.length) return `${name} ${list(same)}, ${SAME_END[blockerSentence(why, other) !== null]}.`;
+  const told = `${changed[0].changed}`;
+  return same.length ? `${name} ${list(same)}. What changes${changed.length > 1 ? ' most' : ''} is that it ${told}.` : `${name} ${told}.`;
 }
 
 /** The variations that move the hand to the neighbours' side, those of its own row first, then the fewest changes. */
@@ -180,9 +230,12 @@ function fallback(why, gap) {
   return { lead: best, sentences: [`${head} ${handSaid(best.hand)}${changeWords(why, best)}${direct ? '' : ':'} ${becomes(gap, best)}.`] };
 }
 
+/** What the change does (see effectSentence), then the blockers card by card where that is where it lies. */
+const mechanism = (why, other) => [effectSentence(why, other), blockerSentence(why, other)].filter(Boolean);
+
 function withBlockers(why, told) {
   const blockers = blockerSentence(why, told.lead);
-  return { lead: told.lead, blockers: Boolean(blockers), sentences: blockers ? [...told.sentences, blockers] : told.sentences };
+  return { lead: told.lead, blockers: Boolean(blockers), sentences: [...told.sentences, ...mechanism(why, told.lead)] };
 }
 
 /** Differences no change of one card can make on the hand: named, and said to be untested. */
@@ -206,9 +259,9 @@ export function testedWords(why, gap, rowName) {
   if (!gap.others.length) return withBlockers(why, fallback(why, gap));
   const found = sorted(why, gap);
   const who = whoWords(gap, found, rowName);
-  if (found.lead) return withBlockers(why, { lead: found.lead, sentences: [who, reasonSentence(why, found, gap), ...found.refuted.map((t) => refutedSentence(why, t))] });
+  if (found.lead) return { lead: found.lead, blockers: blockerSentence(why, found.lead) !== null, sentences: [who, reasonSentence(why, found, gap), ...mechanism(why, found.lead), ...found.refuted.map((t) => refutedSentence(why, t))] };
   const untested = gap.apart.filter((d) => !DERIVED.has(d.property) && !BLOCKING.has(d.property) && !testOf(why, gap, d)).slice(0, REASONS_SAID);
-  if (untested.length) return { lead: null, blockers: false, sentences: [who, untestedSentence(why, untested)] };
+  if (untested.length) return { lead: null, blockers: false, sentences: [who, untestedSentence(why, untested), effectSentence(why, gap.example)].filter(Boolean) };
   return withBlockers(why, unfound(why, gap, { who, refuted: found.refuted }));
 }
 
