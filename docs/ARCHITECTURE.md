@@ -272,3 +272,19 @@ The paragraph is worded the way hand-review coaches speak (second person; "showd
 "unblocks", "top/bottom of your hands"; their hands named as shapes such as K4s). The equity bands are spoken
 as showdown value on the river. Only the wording is fixed: which sentences appear and every hand, share and
 property in them come from the spot's own findings.
+
+### How the paragraph finds the reason
+
+1. **The gap.** The action the answer is about (the one asked, else the widest gap between the hand and its
+   row), and the neighbours on the other side of it (`neighbours.focus`, `neighbours.gaps`).
+2. **The test** (`explain/tested.js`). If one change of a card turns the hand into one of those neighbours and
+   moves its play to their side, that variation shows the reason, and the differences it carries are named.
+   Otherwise each property on which most neighbours differ is looked up among the one-card variations: the one
+   whose change moves the play furthest is the reason. A difference whose change leaves the play alone is said
+   not to be it.
+3. **Blockers, card by card** (`verify/cardblocks.js`). For every card of the hand and its variations: their
+   hands that hold it, grouped by what they are, with how each group answers. Where a variation has the hand's
+   showdown value and the share of one of their answers that it blocks moves, the paragraph says so and names,
+   for the card given up and the card gained, the hands each takes out of that answer.
+4. **Their hands.** From the group test: the groups of their hands that beat one of the two compared hands and
+   not the other, with how they answer.

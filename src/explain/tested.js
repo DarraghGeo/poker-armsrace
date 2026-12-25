@@ -1,0 +1,193 @@
+// The part of the prose answer that says which difference from the neighbours is the reason. Each
+// property on which the neighbours differ from the hand is looked up among the hand's one-card
+// variations: where giving the hand the neighbours' value moves it to their side of the action,
+// that property is the reason; where it leaves the play alone, it is said not to be. A change in
+// what the hand blocks is told card by card: which of their hands each card sits in, with
+// examples, and how those hands answer.
+import { shapeOf } from '../cards/combos.js';
+import { cardSaid, doesWords, handSaid, itVerb, list, often, pct, SHOWDOWN } from './said.js';
+
+/** Giving the hand a property confirms it from this move in the action's share; below REFUTES it is not the reason. */
+const CONFIRMS = 0.25;
+const REFUTES = 0.1;
+const SAME_SHOWDOWN = 0.05;
+const BLOCK_MOVED = 0.03;
+const REFUTED_SAID = 2;
+const GROUPS_SAID = 2;
+const EXAMPLES = 2;
+/** A group is named among what a card takes out from this share of all the card takes out. */
+const CARD_SHARE = 0.15;
+/** Properties that follow from the others, so are not named as what a hand has. */
+const DERIVED = new Set(['bar', 'place']);
+const BLOCKING = new Set(['blocksTheirStrong', 'blocksTheirWeak', 'blocksTheirMissedDraws']);
+const NOUN = Object.freeze({
+  kind: 'made hand', highCard: 'high card', kicker: 'kicker', overcards: 'overcard', draw: 'draw', backdoors: 'backdoor draw',
+  suitCard: 'card of the board\'s suit', missedDraw: 'missed draw', standing: 'showdown value', blocksTheirStrong: 'blockers', blocksTheirWeak: 'blockers', blocksTheirMissedDraws: 'blockers'
+});
+const REASONS_SAID = 3;
+
+/** A value with the article it is spoken with: "a good kicker", "the top kicker". */
+function withArticle(value) {
+  if (/^top kicker/.test(value)) return `the ${value}`;
+  return /^(good|weak|missed|flush|straight|gutshot|open|backdoor)/.test(value) ? `a ${value}` : value;
+}
+
+/** A property's value as something a hand has; equity standing is showdown value on the river. */
+function has(why, property, value) {
+  if (property === 'standing') return why.properties.river ? SHOWDOWN[value] : `a hand that is ${value} against their range`;
+  return value === 'none' ? `no ${NOUN[property]}` : withArticle(value);
+}
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const shareOf = (play, action) => play[action] ?? 0;
+/** How far a play has moved to the neighbours' side of the gap's action. */
+const moveOf = (why, gap, play) => (gap.less ? 1 : -1) * (shareOf(play, gap.action) - shareOf(why.play, gap.action));
+
+/** One difference from the neighbours, tested: the tightest variations that give the hand their value, and how far they move it. */
+function testOf(why, gap, d) {
+  const fits = why.properties.variations.filter((v) => v.changed.some((x) => x.property === d.property && x.there === d.there));
+  if (!fits.length) return null;
+  const least = Math.min(...fits.map((v) => v.changed.length));
+  const tight = fits.filter((v) => v.changed.length === least).sort((a, b) => moveOf(why, gap, b.play) - moveOf(why, gap, a.play));
+  const move = mean(tight.map((v) => moveOf(why, gap, v.play)));
+  return { ...d, move, variation: move >= CONFIRMS ? tight[0] : tight[tight.length - 1] };
+}
+
+/** A one-card variation that is one of the neighbours themselves and moves to their side, staying in the row; the widest move first. */
+function directOf(why, gap) {
+  const is = (v) => gap.shapes.includes(shapeOf(v.hand)) && !v.changed.some((x) => x.property === 'bar') && moveOf(why, gap, v.play) >= CONFIRMS;
+  return why.properties.variations.filter(is).sort((a, b) => moveOf(why, gap, b.play) - moveOf(why, gap, a.play))[0] ?? null;
+}
+
+/** The differences from most of the neighbours that a variation carries. */
+const carried = (gap, v) => gap.apart.filter((d) => !DERIVED.has(d.property) && v.changed.some((x) => x.property === d.property && x.there === d.there));
+
+/**
+ * The differences that are the reason and those shown not to be. The reason is shown by turning
+ * the hand into one of the neighbours where one card does that, else by the difference whose
+ * change moves the hand furthest.
+ */
+function sorted(why, gap) {
+  const tests = gap.apart.filter((d) => !DERIVED.has(d.property)).map((d) => testOf(why, gap, d)).filter(Boolean);
+  const confirmed = tests.filter((t) => t.move >= CONFIRMS).sort((a, b) => b.move - a.move);
+  const direct = directOf(why, gap);
+  const lead = direct && carried(gap, direct).length ? direct : confirmed[0]?.variation ?? null;
+  if (!lead) return { lead, reasons: [], refuted: [] };
+  const moved = new Set(lead.changed.map((x) => x.property));
+  const refuted = tests.filter((t) => t.move < REFUTES && !moved.has(t.property));
+  return { lead, reasons: carried(gap, lead), refuted: onePerNoun(refuted).slice(0, REFUTED_SAID) };
+}
+
+/** Tests kept one per noun, so the three blocking facts are told once. */
+function onePerNoun(tests) {
+  const seen = new Set();
+  return tests.filter((t) => !seen.has(NOUN[t.property]) && seen.add(NOUN[t.property]));
+}
+
+/** What the neighbours have where the hand has something else; blocking is named only where it will be told. */
+function differWords(why, found) {
+  const plain = found.reasons.filter((t) => !BLOCKING.has(t.property)).slice(0, REASONS_SAID).map((t) => `${has(why, t.property, t.there)} where you have ${has(why, t.property, t.here)}`);
+  const blockers = blockerSentence(why, found.lead) !== null;
+  if (!plain.length) return 'They hold different blockers.';
+  return `They have ${list(plain)}${blockers ? ', and they hold different blockers' : ''}.`;
+}
+
+/** How a variation plays, told against the gap: that it takes the action, or what it does instead. */
+function becomes(gap, v) {
+  return gap.less ? `it ${itVerb(gap.action)} ${often(shareOf(v.play, gap.action))}` : `it ${doesWords(v.play)}`;
+}
+
+function reasonSentence(why, found, gap) {
+  return `${differWords(why, found)} That is what does it: make yours ${handSaid(found.lead.hand)} and ${becomes(gap, found.lead)}.`;
+}
+
+function refutedSentence(why, t) {
+  const noun = NOUN[t.property];
+  const as = BLOCKING.has(t.property) ? handSaid(t.variation.hand) : `${handSaid(t.variation.hand)} (${has(why, t.property, t.there)})`;
+  return `The ${noun} ${noun.endsWith('s') ? 'are' : 'is'} not it: as ${as} your hand still ${doesWords(t.variation.play)}.`;
+}
+
+/** The answer whose blocked share moves most between the hand and a variation; null where none moves. */
+function movedLabel(why, v) {
+  const mine = why.properties.measures.removes;
+  if (!mine || !v.measures.removes) return null;
+  const moveOn = (label) => Math.abs(mine[label] - v.measures.removes[label]);
+  const [label] = Object.keys(mine).sort((a, b) => moveOn(b) - moveOn(a));
+  return moveOn(label) >= BLOCK_MOVED ? label : null;
+}
+
+/** One card's blocking in words: the groups of their hands holding it that give the answer most, with examples. */
+function cardWords(why, name, plan) {
+  const { label, kept } = plan;
+  const free = (g) => g.examples.filter((hand) => !hand.includes(kept)).slice(0, EXAMPLES);
+  const weight = (g) => g.share * (g.answer?.[label] ?? 0);
+  const groups = [...why.properties.cards[name].groups].sort((a, b) => weight(b) - weight(a));
+  const total = groups.reduce((sum, g) => sum + weight(g), 0);
+  const told = groups.filter((g) => weight(g) >= CARD_SHARE * total && weight(g) > 0).slice(0, GROUPS_SAID);
+  return told.length ? list(told.map((g) => `their ${g.what} (${list(free(g).map(handSaid))})`)) : 'almost none of them';
+}
+
+const sameShowdown = (why, v) => Math.abs((why.properties.measures.beats ?? 0) - (v.measures.beats ?? 1)) < SAME_SHOWDOWN;
+
+/**
+ * The blocking change between the hand and a one-card variation, card by card. Told where the
+ * variation's showdown value is the hand's and the share of one of their answers that it blocks
+ * moves, so the change is in the blockers alone; null otherwise.
+ */
+export function blockerSentence(why, v) {
+  const label = v?.swapped && sameShowdown(why, v) ? movedLabel(why, v) : null;
+  if (!label) return null;
+  const { measures, measuredOn } = why.properties;
+  const plan = { label, kept: [why.hand.slice(0, 2), why.hand.slice(2)].find((card) => card !== v.swapped.from) };
+  const head = `${handSaid(v.hand)} beats as much of their range as you do, so the difference is in what it blocks.`;
+  const mine = `Your ${cardSaid(v.swapped.from)} takes out hands that ${label} when you ${measuredOn}: ${cardWords(why, v.swapped.from, plan)}.`;
+  const its = `The ${cardSaid(v.swapped.to)} takes out ${cardWords(why, v.swapped.to, plan)}.`;
+  return `${head} ${mine} ${its} In all you block ${pct(measures.removes[label])} of the hands that ${label}, and ${handSaid(v.hand)} blocks ${pct(v.measures.removes[label])}.`;
+}
+
+/** The variations that move the hand to the neighbours' side, those of its own row first, then the fewest changes. */
+function movers(why, gap) {
+  const staysInRow = (v) => (v.changed.some((x) => x.property === 'bar') ? 1 : 0);
+  const found = why.properties.variations.filter((v) => moveOf(why, gap, v.play) >= CONFIRMS && (!gap.less || shareOf(v.play, gap.action) >= 0.5));
+  return found.sort((a, b) => staysInRow(a) - staysInRow(b) || a.changed.length - b.changed.length || moveOf(why, gap, b.play) - moveOf(why, gap, a.play));
+}
+
+/** What changed in a variation, in plain words. */
+export function changeWords(why, v) {
+  const changes = v.changed.filter((x) => !DERIVED.has(x.property) && !BLOCKING.has(x.property)).map((x) => has(why, x.property, x.there));
+  if (changes.length) return ` (${list(changes.slice(0, REASONS_SAID))})`;
+  return v.swapped ? ' (different blockers)' : ' (the same cards in other suits)';
+}
+
+/** The variation that moves the hand, where no difference from most of the neighbours does: one of the neighbours a card away, else the tightest change. */
+function fallback(why, gap) {
+  const direct = directOf(why, gap);
+  const best = direct ?? movers(why, gap)[0];
+  if (!best) return { lead: null, sentences: [gap.less ? `No change of one card makes this hand ${gap.action} most of the time.` : 'No change of one card takes it off that play.'] };
+  const head = direct ? 'One of them is a card away: as' : `It ${gap.less ? 'would' : 'changes'} as`;
+  return { lead: best, sentences: [`${head} ${handSaid(best.hand)}${changeWords(why, best)}${direct ? '' : ':'} ${becomes(gap, best)}.`] };
+}
+
+function withBlockers(why, told) {
+  const blockers = blockerSentence(why, told.lead);
+  return { lead: told.lead, blockers: Boolean(blockers), sentences: blockers ? [...told.sentences, blockers] : told.sentences };
+}
+
+/** The neighbours named: those holding what the leading reason names, else the heaviest. */
+function whoWords(gap, found, rowName) {
+  const named = found.reasons.find((t) => !BLOCKING.has(t.property))?.examples ?? gap.others;
+  return `The ${rowName} that ${gap.less ? 'do' : 'do not'} ${gap.action} are hands like ${list(named)}.`;
+}
+
+/**
+ * { lead, blockers, sentences }: the neighbours on the other side of the gap's action, which
+ * difference from them is the reason, which is not, and what the blockers do. `lead` is the
+ * variation the reason was shown by; `blockers` says whether the blockers were told.
+ */
+export function testedWords(why, gap, rowName) {
+  if (!gap.others.length) return withBlockers(why, fallback(why, gap));
+  const found = sorted(why, gap);
+  const who = whoWords(gap, found, rowName);
+  if (found.lead) return withBlockers(why, { lead: found.lead, sentences: [who, reasonSentence(why, found, gap), ...found.refuted.map((t) => refutedSentence(why, t))] });
+  const other = fallback(why, gap);
+  return withBlockers(why, { lead: other.lead, sentences: [who, 'Nothing that most of them have and you do not does it when it is changed on your hand.', ...other.sentences] });
+}

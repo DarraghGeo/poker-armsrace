@@ -50,3 +50,8 @@ export function shapeOf(name) {
   if (r1 === r2) return r1 + r2;
   return `${r1}${r2}${s1 === s2 ? 's' : 'o'}`;
 }
+
+const RANK_CHARS = '23456789TJQKA';
+const SUIT_CHARS = 'shdc';
+/** A card's name ('Ad'). */
+export const cardName = (card) => RANK_CHARS[rankOf(card)] + SUIT_CHARS[suitOf(card)];

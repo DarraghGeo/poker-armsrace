@@ -70,6 +70,8 @@ export interface Measures {
 /** The hand with one card changed, as the solve plays it. */
 export interface Variation {
   hand: string; play: Play; away: number; measures: Measures;
+  /** The one card that changed; null where the same cards changed suits. */
+  swapped: { from: string; to: string } | null;
   changed: { property: string; here: string; there: string }[];
 }
 
@@ -89,6 +91,32 @@ export interface Properties {
   /** The action the measures are taken against, or null. */
   measuredOn: string | null;
   measures: Measures; properties: Property[];
+  /** Every hand one change of a card away, as the solve plays it. */
+  variations: Variation[];
+  /** What each card of the hand and of its variations blocks, by card name ('Ad'). */
+  cards: Record<string, CardBlocks>;
+}
+
+/** What one card takes out of the other range. */
+export interface CardBlocks {
+  card: string;
+  /** The share of their range that holds the card. */
+  share: number;
+  /** The share of each of their answers that the card rules out; null where there is no answer to read. */
+  removes: Play | null;
+  /** Their hands that hold it, by what they are, heaviest first. */
+  groups: { what: string; examples: string[]; share: number; answer: Play | null }[];
+}
+
+/** One action beside the hand's row. */
+export interface Gap {
+  action: string; hand: number; row: number;
+  /** True where the neighbours named are those that take the action; false where they leave it. */
+  less: boolean;
+  /** Those neighbours as distinct hands ('KQo'): the heaviest few, and all of them. */
+  others: string[]; shapes: string[];
+  /** The properties on which most of them differ from the hand. `matters`: the one-card test found it to change the hand's play. */
+  apart: { property: string; here: string; there: string; examples: string[]; matters: boolean }[];
 }
 
 export interface Why {
@@ -98,8 +126,8 @@ export interface Why {
   situation: string; play: Play;
   range: { play: Play; rows: Record<string, number> };
   row: { bar: string; hands: number; play: Play };
-  /** What the hand plays more or less than its row, the neighbours on the other side, and the tested properties that set it apart from them. */
-  neighbours: { row: string; neighbours: number; gaps: { action: string; hand: number; row: number; less: boolean; others: string[]; apart: { property: string; here: string; there: string }[] }[] };
+  /** The hand beside its row: the actions it plays more or less (`gaps`), and the action the answer is about (`focus`). */
+  neighbours: { row: string; neighbours: number; gaps: Gap[]; focus: Gap | null };
   /** Every property of the hand, tested: whether it is a reason for the play, and how the hand plays with it changed. */
   properties: Properties;
   /** The comparison with the hands that take the action. Null where the hand takes every action its row uses. */

@@ -42,7 +42,7 @@ export function whyOf(scene, hand, parts) {
   const levels = levelsOf(scene, hand);
   const play = handPlay(scene, hand);
   const { pot, actions } = scene.view;
-  const neighbours = neighbourWords(scene, hand, properties.data);
+  const neighbours = neighbourWords(scene, hand, { properties: properties.data, asked: conclusion?.data.action ?? null });
   const range = `${levels.situation[0].toUpperCase()}${levels.situation.slice(1)}, the whole range plays: ${playWords(levels.range.play)}.`;
   const data = { hand: COMBO_NAMES[hand], situation: levels.situation, play, range: levels.range, row: levels.row, neighbours: neighbours.data, properties: properties.data, conclusion: conclusion?.data ?? null };
   const words = proseOf(data).map(say(pot));

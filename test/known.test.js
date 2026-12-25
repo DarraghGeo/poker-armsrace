@@ -178,8 +178,25 @@ test('every property of the hand gets a tested verdict, and each variation is a 
   assert.ok(why.properties.measures.equity < 0.2);
   assert.ok(why.detail.some((line) => line.includes('Its cards block')));
   assert.ok(why.points[0].startsWith('QhJd plays:') && why.points[1].startsWith('Its row, Air'));
-  assert.ok(why.prose.startsWith('QhJd '));
+  assert.ok(why.prose.startsWith('Q♥J♦ '));
   assert.ok(!/\bbets? \d/.test(why.prose) && !/undefined|NaN/.test(why.prose), 'bets are spoken as a share of the pot');
   assert.ok(why.neighbours.gaps.every((gap) => Math.abs(gap.hand - gap.row) >= 0.2));
   assert.ok(why.neighbours.gaps.every((gap) => new Set(gap.others).size === gap.others.length && gap.others.every((name) => /^[2-9TJQKA]{2}[so]?$/.test(name))));
+});
+
+test('what each card blocks is read card by card, and the prose names real hands', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const why = explainer.why('QhJd', [], Object.keys(explainer.facts('QhJd').play)[1]);
+  explainer.close();
+  const { cards, variations } = why.properties;
+  assert.ok(cards.Qh && cards.Jd, 'both of the hand\'s cards are read');
+  for (const [name, card] of Object.entries(cards)) {
+    assert.ok(card.share >= 0 && card.share <= 1);
+    assert.ok(card.groups.every((g) => g.examples.every((hand) => hand.includes(name))), `${name}'s groups hold ${name}`);
+    assert.ok(Object.values(card.removes ?? {}).every((share) => share >= 0 && share <= 1));
+  }
+  assert.ok(variations.length > 20 && variations.every((v) => v.hand !== 'QhJd'));
+  assert.ok(variations.filter((v) => v.swapped).every((v) => v.hand.includes(v.swapped.to) && !v.hand.includes(v.swapped.from)));
+  assert.ok(!/undefined|NaN|null/.test(why.prose), why.prose);
+  assert.ok(why.words.length >= 2 && why.words.every((line) => line.endsWith('.')));
 });

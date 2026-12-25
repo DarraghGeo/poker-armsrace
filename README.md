@@ -40,21 +40,19 @@ explainer.close();
 
 ## What `why` does
 
-1. Reads the range's play, the hand's row's play and the hand's play from the solve.
-2. **Measures the hand**: its equity, how much of their range it beats, how they answer when it takes the
-   action, what its cards block (the share of their folds, calls and raises they rule out), and how often it is
-   ahead when called.
-3. **Tests every property of the hand.** Each hand one change of a card away (other suits, each card at every
-   other rank) is put into the range at a tiny weight where it is missing, and the spot is solved again. For
-   each property (row, made hand, kicker, high card, overcards, draw, backdoor draws, suits, missed draw, place
-   in its row, equity standing, and what it blocks) the answer says whether changing it changes the play, how
-   the hand would play with it changed, and which measures moved. Properties that only change together are told
-   as one bundle.
-4. **Says what it would take** to play the action asked about: the one-card changes after which it mostly would.
-5. Where the range never takes the action at all, resizes every row of each range and names the changes that
-   bring it in.
-6. In `detail`: sets the hand against the hands that do take the action and names the groups of the other
-   range's hands the difference rests on.
+`why.prose` is a short paragraph to the player. Behind it:
+
+1. **The hand beside its row.** What the hand plays, what the hands of its row (its neighbours) play, and the
+   action where they part.
+2. **Where it sits.** Its showdown value (equity before the river) and its place among its row.
+3. **The reason, tested.** Every hand one change of a card away is put into the range at a tiny weight where it
+   is missing, and the spot is solved again. The neighbours on the other side of the action are named, and the
+   difference from them that moves the hand's play when it is made on the hand is given as the reason. A
+   difference that leaves the play alone is said not to be it.
+4. **Blockers, card by card.** Where the hand it would need to be has the same showdown value, the paragraph
+   says which of their hands each card takes out (with examples) and how those hands answer.
+5. **Their hands.** The groups of the other range's hands the difference shows up against, with how they answer.
+6. Where the range never takes the action at all, it resizes every row of each range and names what brings it in.
 
 ## What to know
 

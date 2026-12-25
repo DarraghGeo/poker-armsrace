@@ -4,8 +4,10 @@
 // no change of it does. Facts that only change the play together with others are tied to them.
 import { playDistance } from '../explain/compare.js';
 import { FACTS } from '../features/facts.js';
+import { cardA, cardB } from '../cards/combos.js';
 import { sceneAt } from '../pipeline.js';
 import { strengthsOf } from './apart.js';
+import { cardBlocksOf } from './cardblocks.js';
 import { answerView } from './groups.js';
 import { metersOf } from './meters.js';
 import { withProbes } from './probes.js';
@@ -56,19 +58,26 @@ function answerFor(on, node, hand, k) {
   return { action: -1, answer: null };
 }
 
+/** What each card of the hand and of its probes blocks, by card. */
+function cardsOf(ctx, hands) {
+  const cards = [...new Set(hands.flatMap((h) => [cardA(h), cardB(h)]))];
+  return new Map(cards.map((card) => [card, cardBlocksOf(ctx, card)]));
+}
+
 function readOn(on, node, plan, ids) {
   const scene = sceneAt(on, node);
   const { action, answer } = answerFor(on, node, plan.hand, plan.k);
   const ctx = { scene, rank: strengthsOf(on.cards), answer };
   const variations = ids.map((probe) => variationOf(ctx, plan.hand, probe));
   const readings = FACTS.map((item) => readingOf(variations, item.key));
-  return { scene, measuredOn: action, meters: metersOf(ctx, plan.hand), variations, readings };
+  return { scene, measuredOn: action, meters: metersOf(ctx, plan.hand), variations, readings, cards: cardsOf(ctx, [plan.hand, ...ids]) };
 }
 
 /**
- * { scene, measuredOn, meters, variations, readings } for a hand at a node: the scene the probes
- * were read in, the action the measures are taken against, the hand's measures, every variation
- * ({ hand, differs, away, meters }), and for every fact a reading ({ key, verdict, tiedTo, variations, spared }).
+ * { scene, measuredOn, meters, variations, readings, cards } for a hand at a node: the scene the
+ * probes were read in, the action the measures are taken against, the hand's measures, every
+ * variation ({ hand, differs, away, meters }), for every fact a reading ({ key, verdict, tiedTo,
+ * variations, spared }), and what each card of the hand and its probes blocks (see cardblocks.js).
  * `k` is the action asked about, or -1.
  */
 export function propertiesOf(session, node, hand, k) {

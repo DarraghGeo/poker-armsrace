@@ -1,7 +1,8 @@
 // The property analysis as data and as words: what the hand is, which of its properties are
 // reasons for its play, and how it would play with each one changed.
-import { COMBO_NAMES } from '../cards/combos.js';
-import { FACTS, valueOf } from '../features/facts.js';
+import { cardA, cardB, cardName, COMBO_NAMES } from '../cards/combos.js';
+import { FACTS, kindName, valueOf } from '../features/facts.js';
+import { MISSED_NAMES, NO_MISSED_DRAW } from '../features/missed.js';
 import { VERDICT } from '../verify/properties.js';
 
 const VERDICT_NAMES = Object.freeze(['a reason', 'not a reason', 'tied to other properties', 'cannot be changed by changing a card']);
@@ -29,10 +30,33 @@ function playOf(view, hand) {
 }
 const playWords = (play) => list(Object.entries(play).filter(([, v]) => v >= SHOWN).map(([label, v]) => `${label} ${pct(v)}`));
 
+/** The one card that differs between a hand and a probe, { from, to }; null where both cards changed. */
+function swappedOf(hand, probe) {
+  const mine = [cardA(hand), cardB(hand)];
+  const theirs = [cardA(probe), cardB(probe)];
+  const gone = mine.filter((card) => !theirs.includes(card));
+  const come = theirs.filter((card) => !mine.includes(card));
+  return gone.length === 1 ? { from: cardName(gone[0]), to: cardName(come[0]) } : null;
+}
+
 function variationData(found, hand, v) {
   const { scene } = found;
   const changed = v.differs.map((key) => ({ property: key, here: said(scene, key, hand), there: said(scene, key, v.hand) }));
-  return { hand: COMBO_NAMES[v.hand], changed, play: playOf(scene.view, v.hand), away: v.away, measures: v.meters };
+  return { hand: COMBO_NAMES[v.hand], swapped: swappedOf(hand, v.hand), changed, play: playOf(scene.view, v.hand), away: v.away, measures: v.meters };
+}
+
+/** What a group of their hands is: its made hand and, where it has one, its missed draw. */
+function whatOf(board, o) {
+  const kind = kindName(board, o);
+  return board.missed[o] < NO_MISSED_DRAW ? `${kind}, ${MISSED_NAMES[board.missed[o]]}` : kind;
+}
+
+const EXAMPLES = 3;
+
+/** What one card blocks, as data: their hands holding it by group, and the share of each answer it rules out. */
+function cardData(scene, blocks) {
+  const groups = blocks.groups.map((g) => ({ what: whatOf(scene.board, g.ids[0]), examples: g.ids.slice(0, EXAMPLES).map((o) => COMBO_NAMES[o]), share: g.share, answer: g.answer }));
+  return { card: cardName(blocks.card), share: blocks.share, removes: blocks.removes, groups };
 }
 
 function readingData(found, hand, reading) {
@@ -126,7 +150,9 @@ export function propertyWords(found, hand, chosen) {
   const data = {
     hand: COMBO_NAMES[hand], river: scene.session.cards.length === 5, play: playOf(scene.view, hand),
     measuredOn: found.measuredOn >= 0 ? scene.view.actions[found.measuredOn] : null, measures: found.meters,
-    properties: found.readings.map((reading) => readingData(found, hand, reading))
+    properties: found.readings.map((reading) => readingData(found, hand, reading)),
+    variations: found.variations.map((v) => variationData(found, hand, v)),
+    cards: Object.fromEntries([...found.cards.values()].map((blocks) => [cardName(blocks.card), cardData(scene, blocks)]))
   };
   return { data, words: wordsOf(data, chosen) };
 }

@@ -1,123 +1,97 @@
 // The answer as a short paragraph, spoken to the player the way a coach reviews a hand: what you
-// do with it, where it sits in your range, which of your similar hands do the other thing and
-// how they differ, which of their hands that runs through (what you block, what calls, what
-// beats you), and what the hand would need to be to do it too. The wording is fixed; every fact
-// in it is read from this spot's findings, and a sentence with no finding behind it is left out.
+// do with it and what your similar hands do, where it sits in your range, which difference from
+// those hands is the reason (tested by changing one card), what the blockers do, and which of
+// their hands it shows up against. The wording is fixed; every fact in it is read from this
+// spot's findings, and a sentence with no finding behind it is left out.
 import { shapeOf } from '../cards/combos.js';
+import { cardSaid, doesWords, handSaid, itVerb, list, pct, PLACE, replySaid, shares, SHOWDOWN } from './said.js';
+import { blockerSentence, changeWords, testedWords } from './tested.js';
 
-const SHOWN = 0.05;
-const ALWAYS = 0.95;
-const MOSTLY = 0.5;
 const LITTLE = 0.05;
+/** The hand plays an action about as often as its row within this gap. */
+const NEAR = 0.2;
+const ROW_SAID = 3;
 const GROUPS_SAID = 2;
-const APART_SAID = 3;
 const EXAMPLES = 2;
-const BLOCKING = Object.freeze({ blocksTheirStrong: 'their strong hands', blocksTheirWeak: 'their weak hands', blocksTheirMissedDraws: 'their missed draws' });
-/** The equity bands as a coach says them on the river, where equity is what the hand wins at showdown. */
-const SHOWDOWN = Object.freeze({
-  'way behind': 'basically no showdown value', behind: 'very little showdown value', 'slightly behind': 'some showdown value', even: 'decent showdown value',
-  'slightly ahead': 'good showdown value', ahead: 'a lot of showdown value', 'way ahead': 'about as much showdown value as you can have'
-});
-const PLACE = Object.freeze({ 'weakest third': 'at the bottom of', 'middle third': 'in the middle of', 'strongest third': 'at the top of' });
-const pct = (x) => `${Math.round(x * 100)}%`;
-const often = (x) => (x >= ALWAYS ? 'every time' : `${pct(x)} of the time`);
-const list = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] ?? '');
-const shares = (play) => Object.entries(play).filter(([, v]) => v >= SHOWN).sort((a, b) => b[1] - a[1]);
 const valueOf = (why, key) => why.properties.properties.find((p) => p.property === key)?.value;
 const rowName = (why) => `${why.row.bar.toLowerCase()} hands`;
-/** An action as a verb with "it" or "you": "checks" / "check", "bets 33% pot" / "bet 33% pot". */
-const verb = (label, plural) => (plural ? label : label.replace(/^(\w+)/, '$1s'));
 
-/** What the hand does: "always checks", or its mix. */
-function doesWords(play) {
-  const [[label, share], ...rest] = shares(play);
-  if (share >= ALWAYS) return `always ${verb(label)}`;
-  return `mostly ${verb(label)} (${pct(share)}) and sometimes ${list(rest.map(([l, v]) => `${verb(l)} (${pct(v)})`))}`;
+/** Sentence 1: what you do with the hand, and what your similar hands do as a group. */
+function opening(why) {
+  const row = list(shares(why.row.play).slice(0, ROW_SAID).map(([label, v]) => `${label} ${pct(v)}`));
+  const how = why.neighbours.gaps.length ? 'play it differently' : 'play the same way';
+  return `${handSaid(why.hand)} ${doesWords(why.play)} here. Your ${rowName(why)} as a group ${how}: ${row}.`;
 }
 
-/** Sentence 1: the verdict, and what your similar hands do with the action asked about. */
-function opening(why, c) {
-  const head = `${why.hand} ${doesWords(why.play)} here`;
-  if (!c) return `${head}, and that is what the rest of your ${rowName(why)} do too.`;
-  if (c.shares.row < LITTLE) return `${head}, and none of your ${rowName(why)} want to ${c.action} either; that play belongs to other parts of your range.`;
-  return `${head}, even though your ${rowName(why)} as a group ${c.action} ${often(c.shares.row)}.`;
+/** Sentence 2: the question the rest answers. `gap` is the action the answer is about, beside the row. */
+function question(gap) {
+  if (gap.less && gap.row < LITTLE) return `None of them really ${gap.action}; that play belongs to other parts of your range.`;
+  if (Math.abs(gap.hand - gap.row) < NEAR) return `You ${gap.action} about as often as that group does, so the thing to see is which hands do it most.`;
+  if (!gap.less) return `So the question is why this hand ${itVerb(gap.action)} so much more than they do.`;
+  return `So the question is why this hand ${gap.hand < LITTLE ? 'never' : 'so rarely'} gets to ${gap.action}.`;
 }
 
-/** Sentence 2: where the hand sits: its showdown value (equity before the river) and its place among its row. */
+/** Sentence 3: where the hand sits: its showdown value (equity before the river) and its place among its row. */
 function standing(why) {
   const band = valueOf(why, 'standing');
   const place = PLACE[valueOf(why, 'place')];
+  const { beats, equity } = why.properties.measures;
   if (!band || !place) return null;
-  const value = why.properties.river ? `You have ${SHOWDOWN[band]}` : `You are ${band} against their range`;
+  const value = why.properties.river ? `You have ${SHOWDOWN[band]} (you beat ${pct(beats)} of their range)` : `You are ${band} against their range (${pct(equity)} equity)`;
   return `${value}, and you are ${place} your ${rowName(why)}.`;
 }
 
-const BLOCKS = Object.freeze({ blocks: 'blocking', 'does not block': 'unblocking', neutral: 'not especially blocking' });
-/** A blocking value in words: "blocking their strong hands". */
-const blocking = (key, value) => `${BLOCKS[value] ?? value} ${BLOCKING[key]}`;
+/** The cards of a hand that a blocked group's examples hold. */
+const blockingCards = (hand, g) => [hand.slice(0, 2), hand.slice(2)].filter((card) => g.examples.some((name) => name.includes(card)));
 
-/** One difference between the neighbours and the hand, or null where sentence 2 covers it or it has no plain wording. */
-function differs(d) {
-  if (d.here === 'none' || d.there === 'none' || d.property === 'place') return null;
-  if (BLOCKING[d.property]) return `${blocking(d.property, d.there)} where you are ${blocking(d.property, d.here)}`;
-  if (d.property === 'standing') return `${d.there} against their range where you are ${d.here}`;
-  return `${d.there} where you have ${d.here}`;
+/** A group the difference rests on because one of the two hands blocks it. */
+function blockedSentence(why, g, ctx) {
+  const mine = g.blockedBy === 'hand';
+  const cards = list(blockingCards(mine ? why.hand : ctx.other, g).map(cardSaid));
+  const them = `their ${g.what} (${list(g.examples.slice(0, EXAMPLES).map(handSaid))}), which ${replySaid(g.answers[ctx.action])} when you ${ctx.action}`;
+  return mine ? `Your ${cards} blocks ${them}; ${handSaid(ctx.other)} does not.` : `${handSaid(ctx.other)} blocks ${them} with its ${cards}; you do not.`;
 }
 
-/** Sentence 3: your similar hands that do take the action, and how they differ from this one. */
-function neighbours(why, c) {
-  const gap = why.neighbours.gaps.find((g) => g.action === c.action && g.less);
-  if (!gap || !gap.others.length) return null;
-  const who = `The ${rowName(why)} that do ${c.action} are hands like ${list(gap.others)}`;
-  const apart = gap.apart.map(differs).filter(Boolean).slice(0, APART_SAID);
-  return apart.length ? `${who}: ${apart.join(', ')}.` : `${who}, and nothing that matters separates them from yours.`;
+/** Groups that beat one of the two hands and not the other, told together where they answer alike. */
+function showdownSentence(groups, ctx) {
+  const [first] = groups;
+  const reply = replySaid(first.answers?.[ctx.action]);
+  const them = list(groups.map((g) => `their ${g.what} (${list([...new Set(g.examples.map(shapeOf))].slice(0, EXAMPLES))})`));
+  const told = first.beats === 'hand only' ? `those hands beat you and lose to ${shapeOf(ctx.other)}` : `you beat those hands and ${shapeOf(ctx.other)} loses to them`;
+  return reply ? `When you ${ctx.action}, ${them} ${reply}: ${told}.` : `Against ${them}: ${told}.`;
 }
 
-const REPLIES = Object.freeze({ fold: 'fold', call: 'call', raise: 'raise' });
-
-/** How a group of their hands answers the action, as a clause; empty where it has no answer. */
-function replyWords(g, action) {
-  const answer = g.answers?.[action];
-  if (!answer) return '';
-  const [[label, share]] = shares(answer);
-  const reply = REPLIES[label.split(' ')[0]];
-  return `, and those hands ${reply ?? label} ${often(share)} when you ${action}`;
-}
-
-/** One deciding group of their hands: what you block or unblock, and what beats you. */
-function groupSentence(g, c, other) {
-  const them = `their ${g.what} (${list([...new Set(g.examples.map(shapeOf))].slice(0, EXAMPLES))})`;
-  const reply = replyWords(g, c.action);
-  if (g.beats === 'hand only') return `You lose to ${them} where ${other} beats it${reply}.`;
-  if (g.beats === 'other only') return `You beat ${them} where ${other} loses to it${reply}.`;
-  if (g.blockedBy === 'hand') return `You block ${them} and ${other} does not${reply}.`;
-  return `You unblock ${them}, which ${other} blocks${reply}.`;
-}
-
-/** The deciding groups of a comparison, one per description. */
-function deciding(lead) {
+/**
+ * The deciding groups of a comparison, one per description, those that beat one hand and not the
+ * other first. A blocked group is told only with its answer, and not where the blockers were already told.
+ */
+function deciding(lead, ctx, blockersTold) {
   const seen = new Set();
-  return lead.groups.filter((g) => g.decides && !seen.has(g.what) && seen.add(g.what)).slice(0, GROUPS_SAID);
+  const told = (g) => !g.blockedBy || (!blockersTold && g.answers?.[ctx.action]);
+  const kept = lead.groups.filter((g) => g.decides && told(g) && !seen.has(g.what) && seen.add(g.what));
+  return kept.sort((a, b) => Boolean(a.blockedBy) - Boolean(b.blockedBy)).slice(0, GROUPS_SAID);
 }
 
-/** Sentences 4: which of their hands the difference runs through; or that the two hands could trade places. */
-function through(c) {
+/** The showdown groups bundled by how they answer and whom they beat. */
+function bundled(groups, ctx) {
+  const bundles = new Map();
+  for (const g of groups) {
+    const key = `${g.beats}|${replySaid(g.answers?.[ctx.action])}`;
+    bundles.set(key, [...(bundles.get(key) ?? []), g]);
+  }
+  return [...bundles.values()];
+}
+
+/** Sentences: which of their hands the difference shows up against; or that the two hands could trade places. */
+function through(why, c, blockersTold) {
   const lead = c.compared.find((x) => x.clean) ?? c.compared[0];
   if (!lead) return [];
-  const other = shapeOf(lead.hand);
-  if (lead.clean) return deciding(lead).map((g) => groupSentence(g, c, other));
-  if (lead.exchange?.verdict === 'can trade plays') return [`Nothing about this exact hand decides it: your range needs some of these hands on each side, and this one could trade places with ${other}.`];
-  return [];
-}
-
-/** Sentence 5: what the hand would need to be to take the action. */
-function wouldTake(why, c) {
-  const all = why.properties.properties.flatMap((p) => p.variations.map((v) => ({ p, v })));
-  const best = all.filter(({ v }) => (v.play[c.action] ?? 0) >= MOSTLY).sort((a, b) => b.v.play[c.action] - a.v.play[c.action])[0];
-  if (!best) return null;
-  const there = best.v.changed.find((x) => x.property === best.p.property).there;
-  const what = BLOCKING[best.p.property] ? blocking(best.p.property, there) : there;
-  return `Make it ${best.v.hand} (${what}) and you ${c.action} ${often(best.v.play[c.action])}.`;
+  const ctx = { action: c.action, other: lead.hand };
+  const groups = lead.clean ? deciding(lead, ctx, blockersTold) : [];
+  const blocked = groups.filter((g) => g.blockedBy).map((g) => blockedSentence(why, g, ctx));
+  const shown = bundled(groups.filter((g) => !g.blockedBy), ctx).map((bundle) => showdownSentence(bundle, ctx));
+  if (lead.clean) return [...shown, ...blocked];
+  return lead.exchange?.verdict === 'can trade plays' ? [`Your range needs some of these hands on each side, and this one could trade places with ${handSaid(lead.hand)} at no cost.`] : [];
 }
 
 /** The action is not in your range's play at all. */
@@ -127,10 +101,31 @@ function rangeNever(c) {
   return [`Nothing in your range wants to ${c.action} here, so this is not about your hand.${would}`];
 }
 
+/** A variation counts as playing differently from this distance. */
+const DIFFERENT = 0.5;
+
+/** For a hand that plays like its row: the smallest change of a card that would make it play differently, staying in its row where one does. */
+function stopsIf(why) {
+  const leavesRow = (v) => (v.changed.some((x) => x.property === 'bar') ? 1 : 0);
+  const moved = why.properties.variations.filter((v) => v.away >= DIFFERENT);
+  const best = moved.sort((a, b) => leavesRow(a) - leavesRow(b) || a.changed.length - b.changed.length || b.away - a.away)[0];
+  if (!best) return ['No change of one card makes it play differently.'];
+  return [`It takes a different hand to play differently: as ${handSaid(best.hand)}${changeWords(why, best)} it ${doesWords(best.play)}.`, blockerSentence(why, best)].filter(Boolean);
+}
+
+/** The action the answer is about, beside the row: the one asked about, else the widest gap; null where the hand plays as its row does. */
+function focusOf(why) {
+  const c = why.conclusion;
+  return c && c.where !== 'the hand plays it' ? why.neighbours.focus : why.neighbours.gaps[0] ?? null;
+}
+
 /** The answer's sentences, in order. `why` holds { hand, play, row, neighbours, properties, conclusion }. */
 export function proseOf(why) {
   const c = why.conclusion;
-  if (!c) return [opening(why, null), standing(why)].filter(Boolean);
-  if (c.where === 'the range never does this here') return [`${why.hand} ${doesWords(why.play)} here.`, ...rangeNever(c)];
-  return [opening(why, c), standing(why), neighbours(why, c), ...through(c), wouldTake(why, c)].filter(Boolean);
+  if (c?.where === 'the range never does this here') return [`${handSaid(why.hand)} ${doesWords(why.play)} here.`, ...rangeNever(c)];
+  const gap = focusOf(why);
+  if (!gap) return [opening(why), standing(why), ...stopsIf(why)].filter(Boolean);
+  const tested = testedWords(why, gap, rowName(why));
+  const shown = c && gap.action === c.action ? through(why, c, tested.blockers) : [];
+  return [opening(why), question(gap), standing(why), ...tested.sentences, ...shown].filter(Boolean);
 }
