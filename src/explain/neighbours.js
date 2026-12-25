@@ -32,6 +32,16 @@ function rowOf(scene, hand) {
   return ids.sort((a, b) => reach[b] - reach[a]);
 }
 
+/** A hand's name without its suits: "QTo", "QTs" or "88". Suits alone do not make a different hand. */
+function shapeOf(h) {
+  const [r1, s1, r2, s2] = COMBO_NAMES[h];
+  if (r1 === r2) return r1 + r2;
+  return `${r1}${r2}${s1 === s2 ? 's' : 'o'}`;
+}
+
+/** The first few distinct hands of a group, by shape, heaviest first. */
+const distinct = (group) => [...new Set(group.map(shapeOf))].slice(0, NAMED);
+
 /** The value most of a group holds for a fact, and the share of the group (by weight) that differs from the hand. */
 function against(scene, item, hand, group) {
   const reach = scene.view.reach[scene.view.player];
@@ -65,7 +75,7 @@ function gapOf(ctx, k) {
   const less = mine < ctx.rowPlay[k];
   const share = (h) => view.probs[h * view.n + k];
   const others = ctx.row.filter((h) => (less ? share(h) >= TAKES : share(h) < LEAVES));
-  return { action: view.actions[k], hand: mine, row: ctx.rowPlay[k], less, others: others.slice(0, NAMED).map((h) => COMBO_NAMES[h]), apart: others.length ? setsApart(ctx, others) : [] };
+  return { action: view.actions[k], hand: mine, row: ctx.rowPlay[k], less, others: distinct(others), apart: others.length ? setsApart(ctx, others) : [] };
 }
 
 function whyWords(gap, rowName) {
