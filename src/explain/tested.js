@@ -5,7 +5,7 @@
 // what the hand blocks is told card by card: which of their hands each card sits in, with
 // examples, and how those hands answer.
 import { shapeOf } from '../cards/combos.js';
-import { cardSaid, doesWords, handSaid, itVerb, list, often, pct, SHOWDOWN } from './said.js';
+import { cardSaid, doesWords, handSaid, itVerb, list, often, pct, SHOWDOWN, youVerb } from './said.js';
 
 /** Giving the hand a property confirms it from this move in the action's share; below REFUTES it is not the reason. */
 const CONFIRMS = 0.25;
@@ -139,9 +139,9 @@ export function blockerSentence(why, v) {
   const { measures, measuredOn } = why.properties;
   const plan = { label, kept: [why.hand.slice(0, 2), why.hand.slice(2)].find((card) => card !== v.swapped.from) };
   const head = `${handSaid(v.hand)} beats as much of their range as you do, so the difference is in what it blocks.`;
-  const mine = `Your ${cardSaid(v.swapped.from)} takes out hands that ${label} when you ${measuredOn}: ${cardWords(why, v.swapped.from, plan)}.`;
+  const mine = `Your ${cardSaid(v.swapped.from)} takes out hands that ${youVerb(label)} when you ${youVerb(measuredOn)}: ${cardWords(why, v.swapped.from, plan)}.`;
   const its = `The ${cardSaid(v.swapped.to)} takes out ${cardWords(why, v.swapped.to, plan)}.`;
-  return `${head} ${mine} ${its} In all you block ${pct(measures.removes[label])} of the hands that ${label}, and ${handSaid(v.hand)} blocks ${pct(v.measures.removes[label])}.`;
+  return `${head} ${mine} ${its} In all you block ${pct(measures.removes[label])} of the hands that ${youVerb(label)}, and ${handSaid(v.hand)} blocks ${pct(v.measures.removes[label])}.`;
 }
 
 /** The variations that move the hand to the neighbours' side, those of its own row first, then the fewest changes. */
@@ -162,7 +162,7 @@ export function changeWords(why, v) {
 function fallback(why, gap) {
   const direct = directOf(why, gap);
   const best = direct ?? movers(why, gap)[0];
-  if (!best) return { lead: null, sentences: [gap.less ? `No change of one card makes this hand ${gap.action} most of the time.` : 'No change of one card takes it off that play.'] };
+  if (!best) return { lead: null, sentences: [gap.less ? `No change of one card makes this hand ${youVerb(gap.action)} most of the time.` : 'No change of one card takes it off that play.'] };
   const head = direct ? 'One of them is a card away: as' : `It ${gap.less ? 'would' : 'changes'} as`;
   return { lead: best, sentences: [`${head} ${handSaid(best.hand)}${changeWords(why, best)}${direct ? '' : ':'} ${becomes(gap, best)}.`] };
 }
@@ -175,7 +175,7 @@ function withBlockers(why, told) {
 /** The neighbours named: those holding what the leading reason names, else the heaviest. */
 function whoWords(gap, found, rowName) {
   const named = found.reasons.find((t) => !BLOCKING.has(t.property))?.examples ?? gap.others;
-  return `The ${rowName} that ${gap.less ? 'do' : 'do not'} ${gap.action} are hands like ${list(named)}.`;
+  return `The ${rowName} that ${gap.less ? 'do' : 'do not'} ${youVerb(gap.action)} are hands like ${list(named)}.`;
 }
 
 /**

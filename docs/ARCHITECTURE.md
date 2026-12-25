@@ -288,3 +288,6 @@ property in them come from the spot's own findings.
    for the card given up and the card gained, the hands each takes out of that answer.
 4. **Their hands.** From the group test: the groups of their hands that beat one of the two compared hands and
    not the other, with how they answer.
+
+Bets are written by their size in percent of the pot (B33, B75, B150) wherever the answer is in words, and
+`why.labels` maps each solver label to that form.

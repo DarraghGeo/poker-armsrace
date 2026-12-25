@@ -132,7 +132,7 @@ export interface Why {
   properties: Properties;
   /** The comparison with the hands that take the action. Null where the hand takes every action its row uses. */
   conclusion: Conclusion | null;
-  /** Each solver label at the node as a player says it ('bet 1.82' -> 'bet 33% pot'). */
+  /** Each solver label at the node as a player says it ('bet 1.82' -> 'B33': the bet's size in percent of the pot). */
   labels: Record<string, string>;
   /** The answer as one paragraph, addressed to the player. */
   prose: string;

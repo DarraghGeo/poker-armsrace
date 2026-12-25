@@ -18,8 +18,11 @@ export function often(x) {
 }
 /** The actions of a play worth saying, most played first: [[label, share]]. */
 export const shares = (play) => Object.entries(play).filter(([, v]) => v >= SHOWN).sort((a, b) => b[1] - a[1]);
-/** An action as a verb after "it": "checks", "bets 33% pot". */
-export const itVerb = (label) => label.replace(/^(\w+)/, '$1s');
+const isBet = (label) => label.startsWith('bet ');
+/** An action as a verb after "it": "checks", "uses B33" (the label itself is spoken as the size). */
+export const itVerb = (label) => (isBet(label) ? `uses ${label}` : label.replace(/^(\w+)/, '$1s'));
+/** An action as a verb after "you", "they" or "to": "check", "use B33". */
+export const youVerb = (label) => (isBet(label) ? `use ${label}` : label);
 
 /** What a hand does: "always checks", or its mix. */
 export function doesWords(play) {
@@ -41,5 +44,5 @@ const REPLIES = Object.freeze({ fold: 'fold', call: 'call', raise: 'raise' });
 export function replySaid(answer) {
   if (!answer) return '';
   const [[label, share]] = shares(answer);
-  return `${REPLIES[label.split(' ')[0]] ?? label} ${often(share)}`;
+  return `${REPLIES[label.split(' ')[0]] ?? youVerb(label)} ${often(share)}`;
 }

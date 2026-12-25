@@ -23,7 +23,7 @@ const why = explainer.why('7s6s', ['check'], 'bet 1.82');
 why.prose;       // the answer as one short paragraph (why.words: its sentences; why.points: as lines)
 why.detail;      // the tests behind it
 why.neighbours;  // the short answer as data; why.properties and why.conclusion hold the tests
-why.labels;      // { 'bet 1.82': 'bet 33% pot', ... }
+why.labels;      // { 'bet 1.82': 'B33', ... }
 
 explainer.sizes(['check']);   // which rows of which range the range's sizes rest on
 explainer.facts('7s6s', ['check']); // the hand's play and table facts, read without re-solving

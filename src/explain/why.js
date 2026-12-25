@@ -1,7 +1,7 @@
 // The one answer a product shows: why this hand does not take an action, read from the top down.
 // The range's play, the row's play and the hand's play come from the solve as given; what the
 // difference rests on comes from the conclusion loop's re-solves. `words` is the short answer,
-// `detail` every comparison in full. Bets are spoken as a share of the pot.
+// `detail` every comparison in full. Bets are spoken by their size in percent of the pot: B33, B75, B150.
 import { COMBO_NAMES } from '../cards/combos.js';
 import { levelsOf } from './levels.js';
 import { neighbourWords } from './neighbours.js';
@@ -14,12 +14,12 @@ const playWords = (play) => Object.entries(play).filter(([, v]) => v >= SHOWN).m
 /** A solver label as a player says it: a bet as a share of the pot at the node, a raise without its amount. */
 export function spoken(label, pot) {
   const [verb, amount] = label.split(' ');
-  if (verb === 'bet' && amount) return `bet ${Math.round(Number(amount) / pot * 100)}% pot`;
+  if (verb === 'bet' && amount) return `B${Math.round(Number(amount) / pot * 100)}`;
   return verb === 'raise' ? 'raise' : label;
 }
 
-/** Rewrites every solver label in a line as it is spoken. */
-const say = (pot) => (text) => text.replace(/\b(bet|raise)(s?) (\d+(?:\.\d+)?)/g, (_, verb, s, amount) => spoken(`${verb} ${amount}`, pot).replace(verb, verb + s));
+/** Rewrites every solver label in a line as it is spoken: "bet 1.82" as B33, "bets bet 1.82" as "bets B33". */
+const say = (pot) => (text) => text.replace(/\b(bet|raise)(s?) (\d+(?:\.\d+)?)/g, (_, verb, s, amount) => spoken(`${verb} ${amount}`, pot) + (verb === 'raise' ? s : ''));
 
 function handPlay(scene, hand) {
   const { view } = scene;

@@ -4,7 +4,7 @@
 // their hands it shows up against. The wording is fixed; every fact in it is read from this
 // spot's findings, and a sentence with no finding behind it is left out.
 import { shapeOf } from '../cards/combos.js';
-import { cardSaid, doesWords, handSaid, itVerb, list, pct, PLACE, replySaid, shares, SHOWDOWN } from './said.js';
+import { cardSaid, doesWords, handSaid, itVerb, list, pct, PLACE, replySaid, shares, SHOWDOWN, youVerb } from './said.js';
 import { blockerSentence, changeWords, testedWords } from './tested.js';
 
 const LITTLE = 0.05;
@@ -25,10 +25,10 @@ function opening(why) {
 
 /** Sentence 2: the question the rest answers. `gap` is the action the answer is about, beside the row. */
 function question(gap) {
-  if (gap.less && gap.row < LITTLE) return `None of them really ${gap.action}; that play belongs to other parts of your range.`;
-  if (Math.abs(gap.hand - gap.row) < NEAR) return `You ${gap.action} about as often as that group does, so the thing to see is which hands do it most.`;
+  if (gap.less && gap.row < LITTLE) return `None of them really ${youVerb(gap.action)}; that play belongs to other parts of your range.`;
+  if (Math.abs(gap.hand - gap.row) < NEAR) return `You ${youVerb(gap.action)} about as often as that group does, so the thing to see is which hands do it most.`;
   if (!gap.less) return `So the question is why this hand ${itVerb(gap.action)} so much more than they do.`;
-  return `So the question is why this hand ${gap.hand < LITTLE ? 'never' : 'so rarely'} gets to ${gap.action}.`;
+  return `So the question is why this hand ${gap.hand < LITTLE ? 'never' : 'so rarely'} gets to ${youVerb(gap.action)}.`;
 }
 
 /** Sentence 3: where the hand sits: its showdown value (equity before the river) and its place among its row. */
@@ -48,7 +48,7 @@ const blockingCards = (hand, g) => [hand.slice(0, 2), hand.slice(2)].filter((car
 function blockedSentence(why, g, ctx) {
   const mine = g.blockedBy === 'hand';
   const cards = list(blockingCards(mine ? why.hand : ctx.other, g).map(cardSaid));
-  const them = `their ${g.what} (${list(g.examples.slice(0, EXAMPLES).map(handSaid))}), which ${replySaid(g.answers[ctx.action])} when you ${ctx.action}`;
+  const them = `their ${g.what} (${list(g.examples.slice(0, EXAMPLES).map(handSaid))}), which ${replySaid(g.answers[ctx.action])} when you ${youVerb(ctx.action)}`;
   return mine ? `Your ${cards} blocks ${them}; ${handSaid(ctx.other)} does not.` : `${handSaid(ctx.other)} blocks ${them} with its ${cards}; you do not.`;
 }
 
@@ -58,7 +58,7 @@ function showdownSentence(groups, ctx) {
   const reply = replySaid(first.answers?.[ctx.action]);
   const them = list(groups.map((g) => `their ${g.what} (${list([...new Set(g.examples.map(shapeOf))].slice(0, EXAMPLES))})`));
   const told = first.beats === 'hand only' ? `those hands beat you and lose to ${shapeOf(ctx.other)}` : `you beat those hands and ${shapeOf(ctx.other)} loses to them`;
-  return reply ? `When you ${ctx.action}, ${them} ${reply}: ${told}.` : `Against ${them}: ${told}.`;
+  return reply ? `When you ${youVerb(ctx.action)}, ${them} ${reply}: ${told}.` : `Against ${them}: ${told}.`;
 }
 
 /**
@@ -98,7 +98,7 @@ function through(why, c, blockersTold) {
 function rangeNever(c) {
   const b = c.bringers[0];
   const would = b ? ` It would come in if ${b.range === 'other' ? 'their' : 'your'} range had ${b.made === 'halved' ? 'half' : 'twice'} as much ${b.row.toLowerCase()}.` : '';
-  return [`Nothing in your range wants to ${c.action} here, so this is not about your hand.${would}`];
+  return [`Nothing in your range wants to ${youVerb(c.action)} here, so this is not about your hand.${would}`];
 }
 
 /** A variation counts as playing differently from this distance. */
