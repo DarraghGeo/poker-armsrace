@@ -12,6 +12,7 @@ import { potAt } from '../solve/node.js';
 import { childOf } from '../solve/walk.js';
 import { strengthsOf } from './apart.js';
 import { answerView } from './groups.js';
+import { worthOf } from './worth.js';
 
 export const KIND = Object.freeze({ FOLD: 'fold', CALL: 'call', CHECK: 'check', BET: 'bet' });
 export const RATED = Object.freeze({ PLAYED: 'played', CLOSE: 'close', CLEAR: 'clear', UNSURE: 'unsure' });
@@ -87,18 +88,23 @@ function answered(ctx, answer) {
   return { shares, folds, continues };
 }
 
-/** Facing a bet: the share of the time a call has to win, from what it costs and the pot it plays for. */
-function priceOf(session, scene) {
-  const k = scene.view.actions.indexOf('call');
+/**
+ * The share of the time putting chips in has to work, from what it costs and the pot it plays for:
+ * how often a call (action `k`) has to win, or how often a bet that never wins when called has to
+ * get a fold. Null where there is no such action.
+ */
+function priceOf(session, scene, k) {
   if (k < 0) return null;
   const after = potAt(session, childOf(session.tree, scene.view.node, k));
   return (after - scene.view.pot) / after;
 }
 
 /**
- * { action, kind, share, rated, beats, price, answer } for hand `hand` taking action `k` at a node.
+ * { action, kind, share, rated, worth, beats, price, needs, answer } for hand `hand` taking action `k` at a node.
+ * `worth`: what the action wins the hand on average, as a share of the pot (see worth.js).
  * `beats`: how the hand stands against their whole range here ({ ahead, equity, better, worse }).
  * `price`: facing a bet, the share of the time a call has to win; else null.
+ * `needs`: for a bet or raise, the share of folds it needs if it never wins when called; else null.
  * `answer`: after a bet or raise, { shares, folds, continues }; else null.
  */
 export function outcomeOf(session, node, hand, k) {
@@ -108,7 +114,8 @@ export function outcomeOf(session, node, hand, k) {
   const kind = kindOf(view.actions[k]);
   const answer = kind === KIND.BET ? answerView(session, node, k, 1 - view.player) : null;
   return {
-    action: k, kind, share: view.probs[hand * view.n + k], rated: ratingOf(scene, hand, k),
-    beats: standsAgainst(ctx, (o) => ctx.their[o]), price: priceOf(session, scene), answer: answer && answered(ctx, answer)
+    action: k, kind, share: view.probs[hand * view.n + k], rated: ratingOf(scene, hand, k), worth: worthOf(view, hand, k),
+    beats: standsAgainst(ctx, (o) => ctx.their[o]), price: priceOf(session, scene, view.actions.indexOf('call')),
+    needs: kind === KIND.BET ? priceOf(session, scene, k) : null, answer: answer && answered(ctx, answer)
   };
 }

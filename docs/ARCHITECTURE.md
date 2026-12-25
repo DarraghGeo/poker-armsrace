@@ -322,3 +322,21 @@ what it wins at showdown (equity before the river). What stays the same is said,
 where nothing moves and the blocked shares do, the blockers follow card by card. This is what answers "why do
 those hands do it": a fact such as a missed draw names the hands, the measures say what the difference is worth.
 The verdict no longer says "a real mistake": that the hand never takes the action already says it.
+
+### What each play wins
+
+A bluff that gets folds reads as a good play unless it is set against what the hand wins without it. So
+`verify/worth.js` reads from the solve's values what each action wins the hand on average over giving up now,
+as a share of the pot as it stands (giving up is the fold where there is a bet to face; elsewhere it is losing
+half the pot, both players having put in the same). A check that ends the hand is then worth the share of
+showdowns it wins. The paragraph uses it three ways:
+
+- a bet that wins almost never when it is not folded to is told as a bluff: what calls it, the share of folds
+  it needs at its size (`outcome.needs`), and the share it gets;
+- after the action taken and the play, one sentence sets what the two win side by side ("B150 wins about 21% of
+  the pot on average, but checking wins about 25%");
+- after the neighbour comparison, the same two figures for the other hand show which way it goes ("So with
+  Q♣6♣, B150 wins about 21% of the pot and checking wins about 18%").
+
+The figures explain the choice through what makes them up (folds, what calls, showdown share); they are never
+given alone as the reason.

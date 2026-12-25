@@ -3,6 +3,7 @@
 // blockers decide which of their hands it meets), and how often it is ahead of the hands that call.
 import { COMBOS } from '../constants.js';
 import { sharesCard } from '../cards/combos.js';
+import { worthsOf } from './worth.js';
 
 /** Their hands this hand can meet, with their weights. */
 function met(their, h) {
@@ -62,7 +63,8 @@ function removes(answer, h) {
 }
 
 /**
- * { equity, beats, facing, removes, aheadWhenCalled } for a hand. `ctx` is { scene, rank, answer }:
+ * { equity, beats, worth, facing, removes, aheadWhenCalled } for a hand. `worth` is what each action wins it
+ * on average, by label (see worth.js). `ctx` is { scene, rank, answer }:
  * the scene, every hand's strength on the board, and the other player's decision after the action
  * asked about (null where it has none; then `facing`, `removes` and `aheadWhenCalled` are null).
  * `removes` is what the hand blocks: the share of the hands giving each answer that its cards rule out.
@@ -71,7 +73,7 @@ export function metersOf(ctx, h) {
   const { view } = ctx.scene;
   const their = view.reach[1 - view.player];
   const ids = met(their, h);
-  const base = { equity: Number.isFinite(ctx.scene.equity[h]) ? ctx.scene.equity[h] : null, beats: beatsShare(ctx, h, ids, (o) => their[o]) };
+  const base = { equity: Number.isFinite(ctx.scene.equity[h]) ? ctx.scene.equity[h] : null, beats: beatsShare(ctx, h, ids, (o) => their[o]), worth: worthsOf(view, h) };
   if (!ctx.answer) return { ...base, facing: null, removes: null, aheadWhenCalled: null };
   return { ...base, facing: facing(ctx.answer, ids), removes: removes(ctx.answer, h), aheadWhenCalled: aheadWhenCalled(ctx, h, ids) };
 }

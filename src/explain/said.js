@@ -48,3 +48,26 @@ export function replySaid(answer) {
   const [[label, share]] = shares(answer);
   return `${REPLIES[label.split(' ')[0]] ?? youVerb(label)} ${often(share)}`;
 }
+
+const GERUND = Object.freeze({ check: 'checking', call: 'calling', fold: 'folding', raise: 'raising' });
+/** An action as a thing done: "checking", or the bet's size. */
+export const named = (label) => GERUND[label.split(' ')[0]] ?? label;
+
+/** What a play wins on average, from its worth as a share of the pot; `short` leaves the pot unsaid. */
+export function worthSaid(label, worth, short = false) {
+  const points = Math.round(worth * 100);
+  if (label === 'fold') return 'costs nothing more';
+  if (points === 0) return 'breaks even';
+  return `${points > 0 ? 'wins' : 'loses'} about ${Math.abs(points)}%${short ? '' : ' of the pot'}`;
+}
+
+/**
+ * Two plays' worth to a hand set side by side: "B150 wins about 21% of the pot, but checking wins
+ * about 25%". Where they round alike they are said to come out the same. `tail` follows the first figure.
+ */
+export function worthsSaid([a, x], [b, y], tail = '') {
+  const points = Math.round(x * 100);
+  if (points === Math.round(y * 100)) return `${named(a)} and ${named(b)} come out about the same${points > 0 ? ` (about ${points}% of the pot each)` : ''}`;
+  const both = x > 0 && y > 0;
+  return `${named(a)} ${worthSaid(a, x)}${a === 'fold' ? '' : tail}${both && y > x ? ', but' : ' and'} ${named(b)} ${worthSaid(b, y, both)}`;
+}

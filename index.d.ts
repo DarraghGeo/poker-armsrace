@@ -60,6 +60,8 @@ export interface Measures {
   equity: number | null;
   /** The share of their range it beats (before the river: is ahead of). */
   beats: number | null;
+  /** What each action wins it on average, over giving up now, as a share of the pot; by label. */
+  worth: Play;
   /** How they answer the measured action against this hand, by answer. */
   facing: Play | null;
   /** What it blocks: the share of the hands giving each answer that its cards rule out. */
@@ -141,10 +143,14 @@ export interface Outcome {
   river: boolean;
   /** The hand's draw, while cards are still to come; null on the river or with none. */
   draw: string | null;
+  /** What the action wins the hand on average, over giving up now, as a share of the pot as it stands; null where the solve has no value. */
+  worth: number | null;
   /** How the hand stands against their whole range here. */
   beats: Side;
   /** Facing a bet: the share of the time a call has to win. Null otherwise. */
   price: number | null;
+  /** For a bet or raise: the share of folds it needs if it never wins when called. Null otherwise. */
+  needs: number | null;
   /** After a bet or raise: their answer by label, and how the hand stands against what folds and what continues. */
   answer: { shares: Play; folds: Side; continues: Side } | null;
 }

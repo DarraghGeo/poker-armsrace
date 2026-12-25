@@ -4,7 +4,7 @@
 import { COMBO_NAMES, shapeOf } from '../cards/combos.js';
 import { FACTS, groupName } from '../features/facts.js';
 import { KIND } from '../verify/outcome.js';
-import { list, pct, youVerb } from './said.js';
+import { list, named, pct, youVerb } from './said.js';
 
 const EXAMPLES = 2;
 const LITTLE = 0.05;
@@ -33,7 +33,7 @@ export function outcomeData(scene, o, hand) {
   const answer = o.answer && { shares: o.answer.shares, folds: sideData(scene, o.answer.folds), continues: sideData(scene, o.answer.continues) };
   return {
     action: scene.view.actions[o.action], kind: o.kind, share: o.share, rated: o.rated, river: scene.session.cards.length === 5,
-    draw: drawOf(scene, hand), beats: sideData(scene, o.beats), price: o.price, answer
+    worth: Number.isFinite(o.worth) ? o.worth : null, draw: drawOf(scene, hand), beats: sideData(scene, o.beats), price: o.price, needs: o.needs, answer
   };
 }
 
@@ -88,12 +88,28 @@ function checkWords(o) {
   return `When you check, ${mine}: ${sides(o, o.beats, o.river ? 'it' : 'you')}.`;
 }
 
+/** Whether a bet is a bluff with this hand: it wins almost never when it is not folded to. */
+const isBluff = (o) => o.answer.continues.equity !== null && o.answer.continues.equity < LITTLE;
+
+/** A bluff: what calls it, the folds it needs at its size, the folds it gets, and whether better hands are among them. */
+function bluffWords(o) {
+  const { shares, folds, continues } = o.answer;
+  const from = 1 - folds.ahead >= MOST ? `, mostly from hands that were ahead of you${like(folds.better[0])}` : '';
+  return [
+    `${named(o.action)} is a bluff with this hand: you ${beat(o)} almost nothing that continues${like(continues.better[0])}.`,
+    `At this size it needs a fold ${pct(o.needs)} of the time and gets one ${pct(shares.fold ?? 0)} of the time${from}.`
+  ];
+}
+
+/** After a bet or raise: the bluff told as one, any other bet by what folds and what continues. */
+const betWords = (o) => (isBluff(o) ? bluffWords(o) : [foldWords(o), continueWords(o)].filter(Boolean));
+
 /** Whether an outcome is told by the price: a call or a fold facing a bet. */
 export const byPrice = (o) => o.kind === KIND.CALL || o.kind === KIND.FOLD;
 
 /** The sentences for one outcome. */
 export function outcomeWords(o) {
   if (o.kind === KIND.CHECK) return [checkWords(o)];
-  if (o.kind === KIND.BET) return o.answer ? [foldWords(o), continueWords(o)].filter(Boolean) : [];
+  if (o.kind === KIND.BET) return o.answer ? betWords(o) : [];
   return o.price === null ? [] : [priceWords(o)];
 }

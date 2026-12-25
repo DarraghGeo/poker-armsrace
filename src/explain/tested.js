@@ -6,7 +6,7 @@
 // examples, and how those hands answer. After the test comes what the change does: whether the
 // other hand gets different folds, does differently when called, or wins a different share at showdown.
 import { shapeOf } from '../cards/combos.js';
-import { cardSaid, doesWords, handSaid, itVerb, list, often, pct, SHOWDOWN, youVerb } from './said.js';
+import { cardSaid, doesWords, handSaid, itVerb, list, often, pct, SHOWDOWN, worthsSaid, youVerb } from './said.js';
 
 /** Giving the hand a property confirms it from this move in the action's share; below REFUTES it is not the reason. */
 const CONFIRMS = 0.25;
@@ -28,6 +28,8 @@ const NOUN = Object.freeze({
   suitCard: 'card of the board\'s suit', missedDraw: 'missed draw', standing: 'showdown value', blocksTheirStrong: 'blockers', blocksTheirWeak: 'blockers', blocksTheirMissedDraws: 'blockers'
 });
 const REASONS_SAID = 3;
+/** A hand never takes an action it plays less than this often. */
+const LITTLE = 0.05;
 
 /** A value with the article it is spoken with: "a good kicker", "the top kicker", "an open-ended straight draw". */
 function withArticle(value) {
@@ -230,8 +232,24 @@ function fallback(why, gap) {
   return { lead: best, sentences: [`${head} ${handSaid(best.hand)}${changeWords(why, best)}${direct ? '' : ':'} ${becomes(gap, best)}.`] };
 }
 
-/** What the change does (see effectSentence), then the blockers card by card where that is where it lies. */
-const mechanism = (why, other) => [effectSentence(why, other), blockerSentence(why, other)].filter(Boolean);
+/**
+ * What the action asked about and the hand's own play each win the other hand, where the hand never
+ * takes the action: the two set side by side show which way the other hand goes. Null otherwise.
+ */
+export function worthOther(why, other) {
+  const [t, main, worth] = [why.taken, why.main, other?.measures?.worth];
+  if (!t || !worth || t.share >= LITTLE || t.action === main.action) return null;
+  return worthPair(handSaid(other.hand), [t.action, worth[t.action]], [main.action, worth[main.action]]);
+}
+
+/** Two plays' worth to a hand in one sentence; null where the solve has no value for either. */
+function worthPair(name, taken, play) {
+  if (!Number.isFinite(taken[1]) || !Number.isFinite(play[1])) return null;
+  return `So with ${name}, ${worthsSaid(taken, play)}.`;
+}
+
+/** What the change does (see effectSentence), what each play then wins, and the blockers card by card where that is where it lies. */
+const mechanism = (why, other) => [effectSentence(why, other), worthOther(why, other), blockerSentence(why, other)].filter(Boolean);
 
 function withBlockers(why, told) {
   const blockers = blockerSentence(why, told.lead);
@@ -261,7 +279,7 @@ export function testedWords(why, gap, rowName) {
   const who = whoWords(gap, found, rowName);
   if (found.lead) return { lead: found.lead, blockers: blockerSentence(why, found.lead) !== null, sentences: [who, reasonSentence(why, found, gap), ...mechanism(why, found.lead), ...found.refuted.map((t) => refutedSentence(why, t))] };
   const untested = gap.apart.filter((d) => !DERIVED.has(d.property) && !BLOCKING.has(d.property) && !testOf(why, gap, d)).slice(0, REASONS_SAID);
-  if (untested.length) return { lead: null, blockers: false, sentences: [who, untestedSentence(why, untested), effectSentence(why, gap.example)].filter(Boolean) };
+  if (untested.length) return { lead: null, blockers: false, sentences: [who, untestedSentence(why, untested), effectSentence(why, gap.example), worthOther(why, gap.example)].filter(Boolean) };
   return withBlockers(why, unfound(why, gap, { who, refuted: found.refuted }));
 }
 

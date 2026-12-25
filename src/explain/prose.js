@@ -6,7 +6,7 @@
 // card, is the reason. The wording is fixed; every fact in it is read from this spot's findings,
 // and a sentence with no finding behind it is left out.
 import { byPrice, outcomeWords } from './outcome.js';
-import { doesWords, handSaid, itVerb, list, pct, PLACE, shares, youVerb } from './said.js';
+import { doesWords, handSaid, itVerb, list, named, pct, PLACE, shares, worthsSaid, youVerb } from './said.js';
 import { blockerSentence, changeWords, effectSentence, testedWords } from './tested.js';
 
 const LITTLE = 0.05;
@@ -14,14 +14,10 @@ const MOSTLY = 0.5;
 const ROW_SAID = 3;
 /** A variation counts as playing differently from this distance. */
 const DIFFERENT = 0.5;
-const GERUND = Object.freeze({ check: 'Checking', call: 'Calling', fold: 'Folding', raise: 'Raising' });
 /** Said after a play the hand never makes, only where the solve rates it almost as good as the hand's own. */
 const CLOSE = ' It is close, though: the two plays are worth almost the same to this hand.';
 const valueOf = (why, key) => why.properties.properties.find((p) => p.property === key)?.value;
 const rowName = (why) => `${why.row.bar.toLowerCase()} hands`;
-/** An action as the subject of a sentence: "Checking", or the bet's size. */
-const named = (label) => GERUND[label.split(' ')[0]] ?? label;
-
 /** Sentence 1: the action taken against what the hand does, and how the solve rates it. */
 function verdict(why) {
   const [t, hand] = [why.taken, handSaid(why.hand)];
@@ -31,13 +27,22 @@ function verdict(why) {
   return `${hand} never ${itVerb(t.action)} here: it ${doesWords(why.play)}.${t.rated === 'close' ? CLOSE : ''}`;
 }
 
-/** What happens with the action taken, then with the play the hand makes where that is another. */
+/** What the action taken and the play each win this hand on average; null where the solve has no value or rates them close. */
+function worthSentence(t, main) {
+  if (t.worth === null || main.worth === null || t.rated === 'close') return null;
+  return `With this hand, ${worthsSaid([t.action, t.worth], [main.action, main.worth], ' on average')}.`;
+}
+
+/** What happens with the play the hand makes, where the action taken has not already told it (a call and a fold are told by one price). */
+const mainWords = (t, main) => (byPrice(t) && byPrice(main) ? [] : outcomeWords(main));
+
+/** What happens with the action taken, then with the play the hand makes where that is another, and what each wins. */
 function outcomes(why) {
   const [t, main] = [why.taken, why.main];
   if (!t) return outcomeWords(main);
   if (t.share >= MOSTLY || t.action === main.action) return outcomeWords(t);
-  const lead = t.share >= LITTLE ? `The rest of the time it mostly ${itVerb(main.action)}.` : `The play is to ${youVerb(main.action)}.`;
-  return byPrice(t) && byPrice(main) ? [...outcomeWords(t), lead] : [...outcomeWords(t), lead, ...outcomeWords(main)];
+  if (t.share >= LITTLE) return [...outcomeWords(t), `The rest of the time it mostly ${itVerb(main.action)}.`, ...mainWords(t, main)];
+  return [...outcomeWords(t), `The play is to ${youVerb(main.action)}.`, ...mainWords(t, main), worthSentence(t, main)];
 }
 
 /** Where the hand sits among its row, and how the row plays. */

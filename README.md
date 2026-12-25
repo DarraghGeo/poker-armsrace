@@ -49,6 +49,9 @@ player:
    ahead of you, and how much of what continues you beat, with their hands named. Facing a bet: what you beat
    of the hands that bet, against what the price asks. After a check: what you beat.
 3. **The play, and what happens then** (`why.main`).
+   A bet that wins almost never when called is told as a bluff, with the folds it needs at its size and the
+   folds it gets. Then what the action taken and the play each win the hand on average (`worth`), so a bluff
+   that shows a profit is not left looking right when the check wins more.
 4. **The hand beside its row.** Which of its neighbours (hands of the same row) take the action, and which
    difference from them is the reason. Every hand one change of a card away is put into the range at a tiny
    weight where it is missing and the spot is solved again; the difference that moves the hand's play when it

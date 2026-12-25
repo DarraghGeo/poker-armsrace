@@ -218,6 +218,9 @@ test('the answer starts from the action taken: the verdict, what happens, and th
   assert.ok(Math.abs(folded.taken.beats.ahead - 1 / 3) < 0.05, 'and the caller beats the bluffs: about a third of the bets');
   assert.equal(folded.taken.beats.equity, folded.taken.beats.ahead, 'on the river equity is the share beaten');
   assert.equal(checked.taken.draw, null);
+  assert.ok(Math.abs(checked.taken.worth - 1) < 0.02, 'checking the best hand wins the pot at showdown');
+  assert.ok(Math.abs(checked.main.needs - 0.5) < 1e-6, 'a pot-sized bluff needs a fold half the time');
+  assert.ok(Math.abs(folded.taken.worth) < 1e-6, 'a fold is worth nothing more');
   assert.equal(bare.taken, null);
   assert.equal(folded.labels[bet] ?? checked.labels[bet], 'all-in');
   for (const why of [checked, folded, bare]) assert.ok(!/undefined|NaN|null|allin/.test(why.prose), why.prose);
@@ -226,7 +229,7 @@ test('the answer starts from the action taken: the verdict, what happens, and th
 test('what a change of hand does is told by the widest of folds, called and showdown', async () => {
   const { effectSentence } = await import('../src/explain/tested.js');
   const measures = (fold, ahead, beats) => ({ facing: { fold }, aheadWhenCalled: ahead, beats, equity: beats, removes: null });
-  const why = { hand: 'QcJc', play: { check: 1 }, taken: { action: 'B150' }, properties: { river: true, measuredOn: 'B150', measures: measures(0.68, 0, 0.25) } };
+  const why = { hand: 'QcJc', play: { check: 1 }, taken: { action: 'B150', share: 0 }, main: { action: 'check' }, properties: { river: true, measuredOn: 'B150', measures: measures(0.68, 0, 0.25) } };
   const told = effectSentence(why, { hand: 'Qc6c', swapped: null, measures: measures(0.69, 0, 0.18) });
   assert.ok(told.includes('gets the same folds with B150') && told.includes('does no better when called'), told);
   assert.ok(told.includes('beats 18% of their range at showdown where you beat 25%'), told);
@@ -234,4 +237,7 @@ test('what a change of hand does is told by the widest of folds, called and show
   const price = effectSentence(facing, { hand: 'AhJh', swapped: null, measures: measures(0.5, 0.3, 0.4) });
   assert.ok(!price.includes('folds') && price.includes('of the hands that bet'), price);
   assert.equal(effectSentence(why, null), null);
+  const { worthOther } = await import('../src/explain/tested.js');
+  const other = { hand: 'Qc6c', measures: { worth: { B150: 0.21, check: 0.18 } } };
+  assert.equal(worthOther(why, other), 'So with Q♣6♣, B150 wins about 21% of the pot and checking wins about 18%.');
 });
