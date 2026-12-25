@@ -13,6 +13,7 @@ import { propertyWords } from './explain/properties.js';
 import { whyOf } from './explain/why.js';
 import { propertiesOf } from './verify/properties.js';
 import { concludeOf, contrastAction } from './verify/conclude.js';
+import { outcomeOf } from './verify/outcome.js';
 import { sizeDrivers } from './verify/sizes.js';
 import { swapOf } from './verify/swap.js';
 
@@ -72,12 +73,20 @@ function whyIn(session, hand, line, chosen) {
   const { on, node } = decisionAt(session, line);
   const scene = sceneAt(on, node);
   const combo = heldAs(session, scene, comboId(hand));
-  if (combo < 0) throw new RangeError('the hand is not in the acting range here');
+  if (combo < 0) throw new RangeError(`${COMBO_NAMES[comboId(hand)]} is not in the acting player's range at this decision`);
   const k = actionIn(scene, combo, chosen);
   const properties = propertyWords(propertiesOf(on, node, combo, k), combo, chosen ?? null);
   const conclusion = k < 0 ? null : conclusionWords(concludeOf(on, node, combo, { k, named: chosen !== undefined }), combo);
-  const why = whyOf(scene, combo, { properties, conclusion });
+  const outcomes = { taken: chosen === undefined ? null : outcomeOf(on, node, combo, k), main: outcomeOf(on, node, combo, mostPlayed(scene.view, combo)) };
+  const why = whyOf(scene, combo, { properties, conclusion, outcomes });
   return readThrough(why, comboId(hand), combo);
+}
+
+/** The action a hand plays most at a node. */
+function mostPlayed(view, hand) {
+  let best = 0;
+  for (let k = 1; k < view.n; k++) if (view.probs[hand * view.n + k] > view.probs[hand * view.n + best]) best = k;
+  return best;
 }
 
 /** Marks an answer told through a stand-in: the hand asked about, the hand it is read as, and a line saying so. */

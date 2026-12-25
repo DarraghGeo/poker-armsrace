@@ -6,7 +6,7 @@ import { BLOCK_NAMES } from './blockers.js';
 import { STANDING_BANDS } from './equity.js';
 import { BACKDOOR_NAMES, DRAW_NAMES, HIGH_CARD_NAMES, OVERCARD_NAMES, SUIT_CARD_NAMES } from './held.js';
 import { KICKER_NAMES, NO_FACT } from './kicker.js';
-import { MISSED_NAMES } from './missed.js';
+import { MISSED_NAMES, NO_MISSED_DRAW } from './missed.js';
 
 /** poker-rangeman's hand classes in plain words, in its order. */
 export const KIND_NAMES = Object.freeze([
@@ -72,4 +72,10 @@ export function factsOf(scene, hand) {
 /** The facts on which two hands differ. */
 export function differingFacts(scene, x, y) {
   return FACTS.filter((item) => item.column(scene)[x] !== item.column(scene)[y]);
+}
+
+/** What a hand is, as a group of the other range is named: its made hand and, where it has one, its missed draw. */
+export function groupName(board, h) {
+  const kind = kindName(board, h);
+  return board.missed[h] < NO_MISSED_DRAW ? `${kind}, ${MISSED_NAMES[board.missed[h]]}` : kind;
 }

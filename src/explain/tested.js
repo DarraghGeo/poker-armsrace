@@ -172,6 +172,12 @@ function withBlockers(why, told) {
   return { lead: told.lead, blockers: Boolean(blockers), sentences: blockers ? [...told.sentences, blockers] : told.sentences };
 }
 
+/** Differences no change of one card can make on the hand: named, and said to be untested. */
+function untestedSentence(why, untested) {
+  const told = untested.map((d) => `${has(why, d.property, d.there)} where you have ${has(why, d.property, d.here)}`);
+  return `They have ${list(told)}. One card cannot give your hand that, so it could not be tested here.`;
+}
+
 /** The neighbours named: those holding what the leading reason names, else the heaviest. */
 function whoWords(gap, found, rowName) {
   const named = found.reasons.find((t) => !BLOCKING.has(t.property))?.examples ?? gap.others;
@@ -188,6 +194,8 @@ export function testedWords(why, gap, rowName) {
   const found = sorted(why, gap);
   const who = whoWords(gap, found, rowName);
   if (found.lead) return withBlockers(why, { lead: found.lead, sentences: [who, reasonSentence(why, found, gap), ...found.refuted.map((t) => refutedSentence(why, t))] });
+  const untested = gap.apart.filter((d) => !DERIVED.has(d.property) && !BLOCKING.has(d.property) && !testOf(why, gap, d)).slice(0, REASONS_SAID);
+  if (untested.length) return { lead: null, blockers: false, sentences: [who, untestedSentence(why, untested)] };
   const other = fallback(why, gap);
   return withBlockers(why, { lead: other.lead, sentences: [who, 'Nothing that most of them have and you do not does it when it is changed on your hand.', ...other.sentences] });
 }

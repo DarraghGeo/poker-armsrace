@@ -1,8 +1,7 @@
 // The property analysis as data and as words: what the hand is, which of its properties are
 // reasons for its play, and how it would play with each one changed.
 import { cardA, cardB, cardName, COMBO_NAMES } from '../cards/combos.js';
-import { FACTS, kindName, valueOf } from '../features/facts.js';
-import { MISSED_NAMES, NO_MISSED_DRAW } from '../features/missed.js';
+import { FACTS, groupName, valueOf } from '../features/facts.js';
 import { VERDICT } from '../verify/properties.js';
 
 const VERDICT_NAMES = Object.freeze(['a reason', 'not a reason', 'tied to other properties', 'cannot be changed by changing a card']);
@@ -45,17 +44,11 @@ function variationData(found, hand, v) {
   return { hand: COMBO_NAMES[v.hand], swapped: swappedOf(hand, v.hand), changed, play: playOf(scene.view, v.hand), away: v.away, measures: v.meters };
 }
 
-/** What a group of their hands is: its made hand and, where it has one, its missed draw. */
-function whatOf(board, o) {
-  const kind = kindName(board, o);
-  return board.missed[o] < NO_MISSED_DRAW ? `${kind}, ${MISSED_NAMES[board.missed[o]]}` : kind;
-}
-
 const EXAMPLES = 3;
 
 /** What one card blocks, as data: their hands holding it by group, and the share of each answer it rules out. */
 function cardData(scene, blocks) {
-  const groups = blocks.groups.map((g) => ({ what: whatOf(scene.board, g.ids[0]), examples: g.ids.slice(0, EXAMPLES).map((o) => COMBO_NAMES[o]), share: g.share, answer: g.answer }));
+  const groups = blocks.groups.map((g) => ({ what: groupName(scene.board, g.ids[0]), examples: g.ids.slice(0, EXAMPLES).map((o) => COMBO_NAMES[o]), share: g.share, answer: g.answer }));
   return { card: cardName(blocks.card), share: blocks.share, removes: blocks.removes, groups };
 }
 

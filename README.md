@@ -40,19 +40,24 @@ explainer.close();
 
 ## What `why` does
 
-`why.prose` is a short paragraph to the player. Behind it:
+`why(hand, line, chosen)` takes `chosen` as the action the player took. `why.prose` is a short paragraph to the
+player:
 
-1. **The hand beside its row.** What the hand plays, what the hands of its row (its neighbours) play, and the
-   action where they part.
-2. **Where it sits.** Its showdown value (equity before the river) and its place among its row.
-3. **The reason, tested.** Every hand one change of a card away is put into the range at a tiny weight where it
-   is missing, and the spot is solved again. The neighbours on the other side of the action are named, and the
-   difference from them that moves the hand's play when it is made on the hand is given as the reason. A
-   difference that leaves the play alone is said not to be it.
-4. **Blockers, card by card.** Where the hand it would need to be has the same showdown value, the paragraph
-   says which of their hands each card takes out (with examples) and how those hands answer.
-5. **Their hands.** The groups of the other range's hands the difference shows up against, with how they answer.
+1. **The verdict.** Whether the hand takes that action, and whether the solve rates it a real mistake or a
+   close call (`why.taken.rated`).
+2. **What happens when you take it** (`why.taken`). After a bet: how often they fold, whether what folds was
+   ahead of you, and how much of what continues you beat, with their hands named. Facing a bet: what you beat
+   of the hands that bet, against what the price asks. After a check: what you beat.
+3. **The play, and what happens then** (`why.main`).
+4. **The hand beside its row.** Which of its neighbours (hands of the same row) take the action, and which
+   difference from them is the reason. Every hand one change of a card away is put into the range at a tiny
+   weight where it is missing and the spot is solved again; the difference that moves the hand's play when it
+   is made on the hand is the reason, and one that leaves the play alone is said not to be.
+5. **Blockers, card by card**, where the hand it would need to be has the same showdown value: which of their
+   hands each card takes out, with examples, and how those hands answer.
 6. Where the range never takes the action at all, it resizes every row of each range and names what brings it in.
+
+Without `chosen` it explains the hand's own play the same way.
 
 ## What to know
 

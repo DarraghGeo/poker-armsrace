@@ -18,11 +18,13 @@ export function often(x) {
 }
 /** The actions of a play worth saying, most played first: [[label, share]]. */
 export const shares = (play) => Object.entries(play).filter(([, v]) => v >= SHOWN).sort((a, b) => b[1] - a[1]);
-const isBet = (label) => label.startsWith('bet ');
-/** An action as a verb after "it": "checks", "uses B33" (the label itself is spoken as the size). */
-export const itVerb = (label) => (isBet(label) ? `uses ${label}` : label.replace(/^(\w+)/, '$1s'));
-/** An action as a verb after "you", "they" or "to": "check", "use B33". */
-export const youVerb = (label) => (isBet(label) ? `use ${label}` : label);
+/** The verb a sized action is spoken with; the label itself is spoken as the size (B33) or as all-in. */
+const SIZED = Object.freeze({ bet: ['uses', 'use'], allin: ['goes', 'go'] });
+const sizedOf = (label) => SIZED[label.split(' ')[0]];
+/** An action as a verb after "it": "checks", "uses B33", "goes all-in". */
+export const itVerb = (label) => (sizedOf(label) ? `${sizedOf(label)[0]} ${label}` : label.replace(/^(\w+)/, '$1s'));
+/** An action as a verb after "you", "they" or "to": "check", "use B33", "go all-in". */
+export const youVerb = (label) => (sizedOf(label) ? `${sizedOf(label)[1]} ${label}` : label);
 
 /** What a hand does: "always checks", or its mix. */
 export function doesWords(play) {

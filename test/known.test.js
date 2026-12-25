@@ -178,7 +178,7 @@ test('every property of the hand gets a tested verdict, and each variation is a 
   assert.ok(why.properties.measures.equity < 0.2);
   assert.ok(why.detail.some((line) => line.includes('Its cards block')));
   assert.ok(why.points[0].startsWith('QhJd plays:') && why.points[1].startsWith('Its row, Air'));
-  assert.ok(why.prose.startsWith('Q♥J♦ '));
+  assert.ok(why.prose.includes('Q♥J♦'));
   assert.ok(!/\bbets? \d/.test(why.prose) && !/undefined|NaN/.test(why.prose), 'bets are spoken by their size');
   assert.ok(Object.values(why.labels).every((label) => !/\d\.\d/.test(label)));
   assert.ok(why.neighbours.gaps.every((gap) => Math.abs(gap.hand - gap.row) >= 0.2));
@@ -200,4 +200,23 @@ test('what each card blocks is read card by card, and the prose names real hands
   assert.ok(variations.filter((v) => v.swapped).every((v) => v.hand.includes(v.swapped.to) && !v.hand.includes(v.swapped.from)));
   assert.ok(!/undefined|NaN|null/.test(why.prose), why.prose);
   assert.ok(why.words.length >= 2 && why.words.every((line) => line.endsWith('.')));
+});
+
+test('the answer starts from the action taken: a real mistake, what happens, and the play', () => {
+  const explainer = createExplainer(POLAR, { stop: { targetPercent: 0.01, cap: 4000 } });
+  const bet = Object.keys(explainer.facts('AhAd').play).find((label) => label !== 'check');
+  const checked = explainer.why('AhAd', [], 'check');
+  const folded = explainer.why('KhTd', [bet], 'fold');
+  const bare = explainer.why('AhAd');
+  explainer.close();
+  assert.equal(checked.taken.rated, 'clear');
+  assert.ok(checked.words[0].includes('never checks') && checked.words[0].includes('real mistake'));
+  assert.equal(checked.main.action, bet);
+  assert.ok(checked.main.answer.continues.ahead > 0.99, 'the best hand beats everything that calls');
+  assert.ok(Math.abs(Object.values(checked.main.answer.shares).reduce((a, b) => a + b, 0) - 1) < 1e-6);
+  assert.ok(Math.abs(folded.taken.price - 1 / 3) < 1e-6, 'a pot-sized bet asks a call to win one time in three');
+  assert.ok(Math.abs(folded.taken.beats.ahead - 1 / 3) < 0.05, 'and the caller beats the bluffs: about a third of the bets');
+  assert.equal(bare.taken, null);
+  assert.equal(folded.labels[bet] ?? checked.labels[bet], 'all-in');
+  for (const why of [checked, folded, bare]) assert.ok(!/undefined|NaN|null|allin/.test(why.prose), why.prose);
 });

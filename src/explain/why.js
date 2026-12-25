@@ -5,6 +5,7 @@
 import { COMBO_NAMES } from '../cards/combos.js';
 import { levelsOf } from './levels.js';
 import { neighbourWords } from './neighbours.js';
+import { outcomeData } from './outcome.js';
 import { proseOf } from './prose.js';
 
 const SHOWN = 0.03;
@@ -15,11 +16,13 @@ const playWords = (play) => Object.entries(play).filter(([, v]) => v >= SHOWN).m
 export function spoken(label, pot) {
   const [verb, amount] = label.split(' ');
   if (verb === 'bet' && amount) return `B${Math.round(Number(amount) / pot * 100)}`;
+  if (verb === 'allin') return 'all-in';
   return verb === 'raise' ? 'raise' : label;
 }
 
-/** Rewrites every solver label in a line as it is spoken: "bet 1.82" as B33, "bets bet 1.82" as "bets B33". */
-const say = (pot) => (text) => text.replace(/\b(bet|raise)(s?) (\d+(?:\.\d+)?)/g, (_, verb, s, amount) => spoken(`${verb} ${amount}`, pot) + (verb === 'raise' ? s : ''));
+/** Rewrites every solver label in a line as it is spoken: "bet 1.82" as B33, "allin 10" as all-in, "raises 10.3" as raises. */
+const say = (pot) => (text) => text.replace(/\b(bet|raise|allin)(s?) (\d+(?:\.\d+)?)/g, (_, verb, s, amount) => spoken(`${verb} ${amount}`, pot) + (verb === 'raise' ? s : ''));
+const capital = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
 
 function handPlay(scene, hand) {
   const { view } = scene;
@@ -32,23 +35,32 @@ function opening(levels, hand, play) {
 }
 
 /**
- * { hand, situation, play, labels, range, row, neighbours, properties, conclusion, prose, words, points, detail }.
- * `prose` is the answer as one paragraph and `words` its sentences; `points` is the same ground as
+ * { hand, situation, play, labels, range, row, taken, main, neighbours, properties, conclusion, prose, words, points, detail }.
+ * `taken` is what the action asked about does for the hand (null where none was named) and `main`
+ * the same for the action it plays most. `prose` is the answer as one paragraph and `words` its sentences; `points` is the same ground as
  * lines (the hand's play beside its row's, what it does more or less than its neighbours). `detail` holds the property tests and the
  * comparison with the hands that take the action. `labels` maps each solver label to its spoken form.
  */
-export function whyOf(scene, hand, parts) {
-  const { properties, conclusion } = parts;
+/** The answer's data: the levels, the outcomes, the hand beside its row, and the tests. */
+function dataOf(scene, hand, parts) {
   const levels = levelsOf(scene, hand);
-  const play = handPlay(scene, hand);
+  const taken = parts.outcomes.taken && outcomeData(scene, parts.outcomes.taken);
+  const conclusion = parts.conclusion?.data ?? null;
+  const neighbours = neighbourWords(scene, hand, { properties: parts.properties.data, asked: taken?.action ?? conclusion?.action ?? null });
+  const data = {
+    hand: COMBO_NAMES[hand], situation: levels.situation, play: handPlay(scene, hand), range: levels.range, row: levels.row,
+    taken, main: outcomeData(scene, parts.outcomes.main), neighbours: neighbours.data, properties: parts.properties.data, conclusion
+  };
+  return { data, levels, points: [...opening(levels, hand, data.play), ...neighbours.words] };
+}
+
+export function whyOf(scene, hand, parts) {
+  const { data, levels, points } = dataOf(scene, hand, parts);
   const { pot, actions } = scene.view;
-  const neighbours = neighbourWords(scene, hand, { properties: properties.data, asked: conclusion?.data.action ?? null });
   const range = `${levels.situation[0].toUpperCase()}${levels.situation.slice(1)}, the whole range plays: ${playWords(levels.range.play)}.`;
-  const data = { hand: COMBO_NAMES[hand], situation: levels.situation, play, range: levels.range, row: levels.row, neighbours: neighbours.data, properties: properties.data, conclusion: conclusion?.data ?? null };
-  const words = proseOf(data).map(say(pot));
+  const words = proseOf(data).map(say(pot)).map(capital);
   return {
     ...data, labels: Object.fromEntries(actions.map((label) => [label, spoken(label, pot)])), prose: words.join(' '), words,
-    points: [...opening(levels, hand, play), ...neighbours.words].map(say(pot)),
-    detail: [range, ...properties.words, ...(conclusion?.detail ?? [])].map(say(pot))
+    points: points.map(say(pot)), detail: [range, ...parts.properties.words, ...(parts.conclusion?.detail ?? [])].map(say(pot))
   };
 }

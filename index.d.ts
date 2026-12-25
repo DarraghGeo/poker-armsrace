@@ -119,6 +119,29 @@ export interface Gap {
   apart: { property: string; here: string; there: string; examples: string[]; matters: boolean }[];
 }
 
+/** Their hands on one side of the hand: the share it beats, and the heaviest groups that beat it and that it beats. */
+export interface Side {
+  ahead: number | null;
+  better: { what: string; examples: string[]; share: number }[];
+  worse: { what: string; examples: string[]; share: number }[];
+}
+
+/** What taking one action does for the hand. */
+export interface Outcome {
+  action: string; kind: 'fold' | 'call' | 'check' | 'bet';
+  /** How often the hand takes it. */
+  share: number;
+  /** How the solve rates it for the hand: played, a close call, a clear loss, or not told apart. */
+  rated: 'played' | 'close' | 'clear' | 'unsure';
+  river: boolean; equity: number | null;
+  /** How the hand stands against their whole range here. */
+  beats: Side;
+  /** Facing a bet: the share of the time a call has to win. Null otherwise. */
+  price: number | null;
+  /** After a bet or raise: their answer by label, and how the hand stands against what folds and what continues. */
+  answer: { shares: Play; folds: Side; continues: Side } | null;
+}
+
 export interface Why {
   hand: string;
   /** The hand this one is read through, where the solve holds a stand-in for it; else null. */
@@ -126,6 +149,10 @@ export interface Why {
   situation: string; play: Play;
   range: { play: Play; rows: Record<string, number> };
   row: { bar: string; hands: number; play: Play };
+  /** What the action asked about does for the hand; null where none was named. */
+  taken: Outcome | null;
+  /** The same for the action the hand plays most. */
+  main: Outcome;
   /** The hand beside its row: the actions it plays more or less (`gaps`), and the action the answer is about (`focus`). */
   neighbours: { row: string; neighbours: number; gaps: Gap[]; focus: Gap | null };
   /** Every property of the hand, tested: whether it is a reason for the play, and how the hand plays with it changed. */

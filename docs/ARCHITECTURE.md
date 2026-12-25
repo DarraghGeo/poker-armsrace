@@ -291,3 +291,20 @@ property in them come from the spot's own findings.
 
 Bets are written by their size in percent of the pot (B33, B75, B150) wherever the answer is in words, and
 `why.labels` maps each solver label to that form.
+
+### The paragraph starts from the action taken
+
+`why(hand, line, chosen)` reads `chosen` as the action the player took. `verify/outcome.js` reads, for that
+action and for the action the hand plays most (`why.taken`, `why.main`):
+
+- how the solve rates it for the hand: played, a close call, or a clear loss (the action's value against the
+  hand's best, measured against the node's noise floor; the cost itself is never quoted);
+- after a bet or raise: how often they fold, how much of what folds was ahead of the hand, and how much of what
+  continues the hand beats, each with the heaviest groups of their hands on either side;
+- facing a bet: the share of their betting range the hand beats, and the share of the time a call has to win at
+  the price;
+- after a check: the share of their range the hand beats.
+
+The paragraph is then: the verdict on the action taken; what happens when you take it; the play and what
+happens then; and the hand beside its row (who of its neighbours takes the action, and which difference from
+them, tested by one card, is the reason). The group test by re-solve stays in `why.detail` and `why.conclusion`.

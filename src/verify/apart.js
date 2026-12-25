@@ -31,12 +31,15 @@ function tellOf(rank, plan, o) {
 
 const total = (weights) => weights.reduce((a, b) => a + b, 0);
 
-/** Their range with the hands `drop(o)` picks removed: { removed, distance } after solving again. */
+/**
+ * Their range with the hands `drop(o)` picks removed: { removed, distance } after solving again.
+ * A removal that takes nothing, or the whole range, cannot be solved and leaves the distance as it was.
+ */
 function without(session, plan, drop) {
   const before = rootRange(session, plan.other);
   const weights = before.map((w, o) => (drop(o) ? 0 : w));
   const removed = 1 - total(weights) / total(before);
-  if (removed === 0) return { removed, distance: plan.distance };
+  if (removed === 0 || removed === 1) return { removed, distance: plan.distance };
   const distance = withVariant(session, [{ player: plan.other, weights }], (variant) => playDistance(sceneAt(variant, plan.node).view, plan.x, plan.y));
   return { removed, distance };
 }

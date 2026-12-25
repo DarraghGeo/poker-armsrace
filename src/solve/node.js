@@ -30,7 +30,8 @@ function probsByCombo(strategy) {
   return probs;
 }
 
-function potAt(session, node) {
+/** The pot at a node, in the spot's own units. */
+export function potAt(session, node) {
   return session.tree.pot[node] / session.defined.chipScale;
 }
 

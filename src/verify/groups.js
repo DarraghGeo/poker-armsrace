@@ -62,10 +62,11 @@ export function answerView(session, node, k, other) {
   return view.player === other ? view : null;
 }
 
-/** The two hands' distance once the listed hands are gone from the other range. */
+/** The two hands' distance once the listed hands are gone from the other range; unchanged where that would leave it empty. */
 function distanceWithout(session, plan, ids) {
   const gone = new Set(ids);
   const weights = rootRange(session, plan.other).map((w, o) => (gone.has(o) ? 0 : w));
+  if (!weights.some((w) => w > 0)) return plan.distance;
   return withVariant(session, [{ player: plan.other, weights }], (variant) => playDistance(sceneAt(variant, plan.node).view, plan.x, plan.y));
 }
 
